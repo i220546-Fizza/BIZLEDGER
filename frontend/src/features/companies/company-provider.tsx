@@ -17,8 +17,12 @@ export function CompanyProvider({ children }: { children: ReactNode }) {
     return {
       companies,
       isPending,
-      // A remembered company that no longer exists falls back to all companies.
-      selected: companies.find((company) => company.id === selectedId) ?? null,
+      // With one company there is nothing to choose. A remembered company that is
+      // no longer available falls back to all companies.
+      selected:
+        companies.length === 1
+          ? companies[0]
+          : (companies.find((company) => company.id === selectedId) ?? null),
       select(companyId: string | null) {
         setSelectedId(companyId)
         if (companyId) localStorage.setItem(STORAGE_KEY, companyId)

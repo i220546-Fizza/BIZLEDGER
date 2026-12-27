@@ -1,9 +1,12 @@
 import pytest
 from alembic import command
+from fastapi.testclient import TestClient
 from pydantic import ValidationError
+from sqlalchemy.exc import OperationalError
 
-from app.core.config import Settings
+from app.core.config import Settings, get_settings
 from app.db.migrations import alembic_config
+from app.main import create_app
 from app.services import companies
 
 
@@ -20,13 +23,13 @@ def test_unknown_route_uses_the_error_shape(client):
     assert error["request_id"] == response.headers["X-Request-ID"]
 
 
-def test_unexpected_error_hides_internals(client, monkeypatch):
-    def fail(_session):
+def test_unexpected_error_hides_internals(world, monkeypatch):
+    def fail(*_args):
         raise RuntimeError("internal detail")
 
-    monkeypatch.setattr(companies, "list_companies", fail)
+    monkeypatch.setattr(companies, "list_for_user", fail)
 
-    response = client.get("/api/v1/companies")
+    response = world.client.get("/api/v1/companies", headers=world.super_admin())
 
     assert response.status_code == 500
     assert response.json()["error"]["code"] == "internal_error"
@@ -34,9 +37,37 @@ def test_unexpected_error_hides_internals(client, monkeypatch):
     assert "internal detail" not in response.text
 
 
-def test_password_is_required():
+def test_database_failure_is_reported_without_internals(world, monkeypatch):
+    def fail(*_args):
+        raise OperationalError("SELECT secret", {}, Exception("password=hunter2"))
+
+    monkeypatch.setattr(companies, "list_for_user", fail)
+
+    response = world.client.get("/api/v1/companies", headers=world.super_admin())
+
+    assert response.status_code == 503
+    assert response.json()["error"]["code"] == "database_unavailable"
+    assert "hunter2" not in response.text
+
+
+def test_docs_are_hidden_in_production(monkeypatch):
+    monkeypatch.setattr(get_settings(), "environment", "production")
+    production = TestClient(create_app())
+    assert production.get("/api/docs").status_code == 404
+    assert production.get("/api/openapi.json").status_code == 404
+
+
+@pytest.mark.parametrize(
+    "values",
+    [
+        {"postgres_password": ""},
+        {"jwt_secret": "too short"},
+        {"smtp_host": "smtp.example.com"},
+    ],
+)
+def test_unsafe_settings_stop_the_app(values):
     with pytest.raises(ValidationError):
-        Settings(postgres_password="", _env_file=None)
+        Settings(**{"postgres_password": "x", **values}, _env_file=None)
 
 
 def test_environment_defaults_to_production(monkeypatch):

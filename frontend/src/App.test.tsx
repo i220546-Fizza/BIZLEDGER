@@ -32,9 +32,18 @@ describe('company switcher', () => {
 
   it('falls back to all companies when the remembered one is gone', async () => {
     localStorage.setItem('bizledger.company', EVERFINE.id)
-    renderApp('/', { '/api/v1/companies': { status: 200, body: [{ ...EVERFINE, id: crypto.randomUUID() }] } })
+    const others = [
+      { ...EVERFINE, id: crypto.randomUUID() },
+      { ...EVERFINE, id: crypto.randomUUID(), name: 'Other' },
+    ]
+    renderApp('/', { 'GET /companies': { status: 200, body: others } })
     expect(await screen.findByRole('button', { name: 'Company: All companies' })).toBeEnabled()
   })
+})
+
+it('selects the only company of someone who has just one', async () => {
+  renderApp('/', { 'GET /companies': { status: 200, body: [EVERFINE] } })
+  expect(await screen.findByRole('button', { name: 'Company: Everfine Printers' })).toBeDisabled()
 })
 
 describe('companies page', () => {
@@ -46,7 +55,7 @@ describe('companies page', () => {
 
   it('shows the API error message', async () => {
     renderApp('/companies', {
-      '/api/v1/companies': {
+      'GET /companies': {
         status: 401,
         body: { error: { code: 'not_authenticated', message: 'Sign in to continue.' } },
       },
@@ -55,7 +64,7 @@ describe('companies page', () => {
   })
 
   it('rejects a response that does not match the contract', async () => {
-    renderApp('/companies', { '/api/v1/companies': { status: 200, body: [{ name: 'x' }] } })
+    renderApp('/companies', { 'GET /companies': { status: 200, body: [{ name: 'x' }] } })
     expect(await screen.findByText(/unexpected response/)).toBeInTheDocument()
   })
 })
@@ -70,7 +79,7 @@ describe('system status', () => {
 
   it('reads the report inside a 503 when the database is down', async () => {
     renderApp('/settings', {
-      '/api/v1/health': {
+      'GET /health': {
         status: 503,
         body: {
           ...HEALTHY,
@@ -85,7 +94,7 @@ describe('system status', () => {
   })
 
   it('says so when the API does not answer', async () => {
-    renderApp('/settings', { '/api/v1/health': { status: 502, body: null } })
+    renderApp('/settings', { 'GET /health': { status: 502, body: null } })
     expect(await screen.findByText(/Check that the backend is running/)).toBeInTheDocument()
   })
 })

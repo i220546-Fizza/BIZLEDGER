@@ -1,11 +1,11 @@
 import { createContext, useContext } from 'react'
-import type { Company } from './use-companies'
+import type { CompanySummary } from './use-companies'
 
 type CompanySelection = {
-  companies: Company[]
+  companies: CompanySummary[]
   isPending: boolean
   /** null means "All companies". */
-  selected: Company | null
+  selected: CompanySummary | null
   select: (companyId: string | null) => void
 }
 

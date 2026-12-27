@@ -17,7 +17,7 @@ export function CompanySwitcher() {
 
   let label = selected?.name ?? 'All companies'
   if (isPending) label = 'Loading companies'
-  else if (companies.length === 0) label = 'No companies loaded'
+  else if (companies.length === 0) label = 'No companies'
 
   return (
     <DropdownMenu>
@@ -25,7 +25,7 @@ export function CompanySwitcher() {
         <Button
           variant="outline"
           className="min-w-0 shrink justify-start sm:min-w-60"
-          disabled={companies.length === 0}
+          disabled={companies.length < 2}
           aria-label={`Company: ${label}`}
         >
           <Building2Icon className="text-olive" />

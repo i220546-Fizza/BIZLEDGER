@@ -19,5 +19,6 @@ class Company(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     email: Mapped[str | None] = mapped_column(String(254))
     ntn: Mapped[str | None] = mapped_column(String(50))
     strn: Mapped[str | None] = mapped_column(String(50))
+    cnic: Mapped[str | None] = mapped_column(String(50))
     bank_details: Mapped[str | None] = mapped_column(Text)
     logo_path: Mapped[str | None] = mapped_column(String(500))

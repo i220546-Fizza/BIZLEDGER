@@ -7,7 +7,7 @@ from fastapi import FastAPI, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from sqlalchemy.exc import OperationalError
+from sqlalchemy.exc import IntegrityError, OperationalError
 from starlette.exceptions import HTTPException
 
 logger = logging.getLogger("bizledger")
@@ -60,6 +60,14 @@ def register_error_handlers(app: FastAPI) -> None:
         logger.error("Database operation failed", exc_info=exc)
         return _response(
             request, 503, "database_unavailable", "The database is not reachable right now."
+        )
+
+    @app.exception_handler(IntegrityError)
+    def handle_conflict(request: Request, exc: IntegrityError) -> JSONResponse:
+        # Services check first; this is for two requests racing each other.
+        logger.warning("Integrity error: %s", type(exc.orig).__name__)
+        return _response(
+            request, 409, "conflict", "Someone else just saved the same thing. Reload the page."
         )
 
     @app.exception_handler(Exception)

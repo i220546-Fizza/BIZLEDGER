@@ -4,7 +4,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import URL
 
@@ -26,6 +26,35 @@ class Settings(BaseSettings):
     postgres_password: SecretStr = Field(min_length=1)
 
     cors_origins: str = ""
+
+    # Signs access tokens. Changing it signs everyone out within minutes.
+    jwt_secret: SecretStr = Field(min_length=32)
+    access_token_minutes: int = Field(default=15, ge=1, le=60)
+    session_days: int = Field(default=7, ge=1, le=30)
+
+    # Where the web app is opened. Used to build links in emails.
+    app_url: str = ""
+    frontend_port: int = 5173
+
+    storage_dir: Path = REPO_ROOT / "storage"
+
+    # System email, used for password links. Blank host means email is off.
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_security: Literal["starttls", "ssl", "none"] = "starttls"
+    smtp_username: str = ""
+    smtp_password: SecretStr = SecretStr("")
+    smtp_from: str = ""
+
+    @model_validator(mode="after")
+    def _email_needs_a_sender(self) -> "Settings":
+        if self.smtp_host and not self.smtp_from:
+            raise ValueError("SMTP_FROM is required when SMTP_HOST is set")
+        return self
+
+    @property
+    def public_url(self) -> str:
+        return (self.app_url or f"http://127.0.0.1:{self.frontend_port}").rstrip("/")
 
     @property
     def database_url(self) -> URL:

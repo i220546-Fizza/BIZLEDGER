@@ -1,0 +1,15 @@
+from enum import StrEnum
+
+
+class Perm(StrEnum):
+    """What a role can allow inside one company.
+
+    Which role has which permission is data, in role_permissions. A module that
+    needs a new permission adds it here and in its migration.
+    """
+
+    COMPANY_VIEW = "company.view"
+    COMPANY_EDIT = "company.edit"
+    EMPLOYEES_VIEW = "employees.view"
+    EMPLOYEES_MANAGE = "employees.manage"
+    AUDIT_VIEW = "audit.view"

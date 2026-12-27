@@ -1,9 +1,17 @@
 import { Route, Routes } from 'react-router'
 import { AppLayout } from '@/components/layout/app-layout'
+import { RequireAuth } from '@/features/auth/require-auth'
+import { CompanyProvider } from '@/features/companies/company-provider'
+import { AccountPage } from '@/pages/account-page'
 import { CompaniesPage } from '@/pages/companies-page'
+import { CompanyPage } from '@/pages/company-page'
 import { DashboardPage } from '@/pages/dashboard-page'
+import { EmployeesPage } from '@/pages/employees-page'
+import { ForgotPasswordPage } from '@/pages/forgot-password-page'
+import { LoginPage } from '@/pages/login-page'
 import { NotFoundPage } from '@/pages/not-found-page'
 import { PlannedPage } from '@/pages/planned-page'
+import { SetPasswordPage } from '@/pages/set-password-page'
 import { SettingsPage } from '@/pages/settings-page'
 
 const PLANNED = [
@@ -43,25 +51,33 @@ const PLANNED = [
     milestone: 6,
     scope: 'Sales, tax, receivables and quotation reports with CSV and PDF export.',
   },
-  {
-    path: 'employees',
-    title: 'Employees',
-    milestone: 2,
-    scope: 'Employee accounts, and a role for each company they work with.',
-  },
 ]
 
 export function App() {
   return (
     <Routes>
-      <Route element={<AppLayout />}>
-        <Route index element={<DashboardPage />} />
-        <Route path="companies" element={<CompaniesPage />} />
-        <Route path="settings" element={<SettingsPage />} />
-        {PLANNED.map(({ path, ...page }) => (
-          <Route key={path} path={path} element={<PlannedPage {...page} />} />
-        ))}
-        <Route path="*" element={<NotFoundPage />} />
+      <Route path="login" element={<LoginPage />} />
+      <Route path="forgot-password" element={<ForgotPasswordPage />} />
+      <Route path="set-password" element={<SetPasswordPage />} />
+      <Route element={<RequireAuth />}>
+        <Route
+          element={
+            <CompanyProvider>
+              <AppLayout />
+            </CompanyProvider>
+          }
+        >
+          <Route index element={<DashboardPage />} />
+          <Route path="companies" element={<CompaniesPage />} />
+          <Route path="companies/:companyId" element={<CompanyPage />} />
+          <Route path="employees" element={<EmployeesPage />} />
+          <Route path="settings" element={<SettingsPage />} />
+          <Route path="account" element={<AccountPage />} />
+          {PLANNED.map(({ path, ...page }) => (
+            <Route key={path} path={path} element={<PlannedPage {...page} />} />
+          ))}
+          <Route path="*" element={<NotFoundPage />} />
+        </Route>
       </Route>
     </Routes>
   )

@@ -32,6 +32,17 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-bizledger}
       POSTGRES_USER: ${POSTGRES_USER:-bizledger}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      APP_URL: ${APP_URL:-http://127.0.0.1:${FRONTEND_PORT:-5173}}
+      STORAGE_DIR: /app/storage
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURITY: ${SMTP_SECURITY:-starttls}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      # The web app's proxy is the only thing on this network that calls the API.
+      FORWARDED_ALLOW_IPS: "*"
     depends_on:
       db:
         condition: service_healthy
@@ -42,6 +53,8 @@ services:
     pull_policy: never
     restart: unless-stopped
     environment: *backend_env
+    volumes:
+      - ./storage:/app/storage
     ports:
       - "127.0.0.1:${BACKEND_PORT:-8000}:8000"
     depends_on:

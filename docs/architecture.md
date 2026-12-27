@@ -46,10 +46,12 @@ against a Zod schema before use. Design tokens are CSS variables in
 
 | Decision | Reason |
 | --- | --- |
-| `companies` is the tenant table; business tables will carry a required `company_id` | A new company is a new row, not a schema change |
+| `companies` is the tenant table; business tables carry a required `company_id` | A new company is a new row, not a schema change |
 | Company details are NULL until supplied | Nothing about the companies is invented |
 | Dashboard figures are blank, not zero | No invoice or payment tables exist, so a zero would be a made-up figure |
-| `ENVIRONMENT` defaults to production in code | A missing setting closes the API instead of opening it |
-| `/companies` returns names and which details are blank, never their values, and answers 401 in production | There is no sign-in until Milestone 2 |
+| `ENVIRONMENT` defaults to production in code | A missing setting is strict instead of lax |
+| Tax and identity numbers are checked for length only | Their exact formats have not been confirmed |
+| Rate limits are counted in PostgreSQL | Shared by every API process without adding Redis yet |
+| Logos are re-encoded as PNG in `storage/` | An upload can never be served as anything but an image |
 | Database host port is 5433 | Avoids another PostgreSQL on 5432 |
-| Redis, Celery, JWT, Argon2, React Hook Form and ReportLab are not installed yet | Each is added by the milestone that first uses it |
+| Redis, Celery and ReportLab are not installed yet | Each is added by the milestone that first uses it |

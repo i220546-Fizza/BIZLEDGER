@@ -17,12 +17,32 @@ anyio==4.16.0
     #   httpx2
     #   starlette
     #   watchfiles
+argon2-cffi==25.1.0
+    # via
+    #   -c requirements.txt
+    #   bizledger-backend (pyproject.toml)
+argon2-cffi-bindings==26.2.0
+    # via
+    #   -c requirements.txt
+    #   argon2-cffi
+cffi==2.1.1
+    # via
+    #   -c requirements.txt
+    #   argon2-cffi-bindings
 click==8.5.1
     # via
     #   -c requirements.txt
     #   uvicorn
 colorama==0.4.6 ; sys_platform == 'win32'
     # via pytest
+dnspython==2.9.2
+    # via
+    #   -c requirements.txt
+    #   email-validator
+email-validator==2.4.0
+    # via
+    #   -c requirements.txt
+    #   pydantic
 fastapi==0.169.0
     # via
     #   -c requirements.txt
@@ -50,6 +70,7 @@ idna==3.22
     # via
     #   -c requirements.txt
     #   anyio
+    #   email-validator
     #   httpx2
 iniconfig==2.3.1
     # via pytest
@@ -67,6 +88,10 @@ opentelemetry-api==1.46.2
     #   fastapi
 packaging==26.4
     # via pytest
+pillow==13.0.0
+    # via
+    #   -c requirements.txt
+    #   bizledger-backend (pyproject.toml)
 pluggy==1.7.0
     # via pytest
 psycopg==3.3.11
@@ -77,9 +102,14 @@ psycopg-binary==3.3.11 ; implementation_name != 'pypy'
     # via
     #   -c requirements.txt
     #   psycopg
+pycparser==3.12 ; implementation_name != 'PyPy'
+    # via
+    #   -c requirements.txt
+    #   cffi
 pydantic==2.14.4
     # via
     #   -c requirements.txt
+    #   bizledger-backend (pyproject.toml)
     #   fastapi
     #   pydantic-settings
 pydantic-core==2.50.5
@@ -92,6 +122,10 @@ pydantic-settings==2.16.4
     #   bizledger-backend (pyproject.toml)
 pygments==2.21.1
     # via pytest
+pyjwt==2.15.1
+    # via
+    #   -c requirements.txt
+    #   bizledger-backend (pyproject.toml)
 pytest==9.2.0
     # via bizledger-backend (pyproject.toml:dev)
 python-dotenv==1.2.5
@@ -99,6 +133,10 @@ python-dotenv==1.2.5
     #   -c requirements.txt
     #   pydantic-settings
     #   uvicorn
+python-multipart==0.0.37
+    # via
+    #   -c requirements.txt
+    #   bizledger-backend (pyproject.toml)
 pyyaml==6.0.5
     # via
     #   -c requirements.txt

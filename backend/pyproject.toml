@@ -1,13 +1,18 @@
 [project]
 name = "bizledger-backend"
-version = "0.1.0"
+version = "0.2.0"
 description = "BizLedger REST API"
 requires-python = ">=3.12"
 dependencies = [
     "alembic>=1.16",
+    "argon2-cffi>=25.1",
     "fastapi>=0.120",
     "psycopg[binary]>=3.2",
+    "pillow>=11",
+    "pydantic[email]>=2.11",
     "pydantic-settings>=2.10",
+    "pyjwt>=2.10",
+    "python-multipart>=0.0.20",
     "sqlalchemy>=2.0.40,<2.1",
     "uvicorn[standard]>=0.35",
 ]
@@ -35,7 +40,7 @@ select = ["E", "F", "I", "UP", "B", "S", "C4", "SIM", "RUF"]
 known-third-party = ["alembic"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/*" = ["S101", "S105", "S106"]
+"tests/*" = ["S101", "S105", "S106", "S107"]
 
 [tool.ruff.lint.flake8-bugbear]
 extend-immutable-calls = ["fastapi.Depends"]

@@ -3,24 +3,28 @@
 Invoicing, quotations and business records for more than one company, starting
 with Everfine Printers and Hashir Associates.
 
-**Status: Milestone 1 (foundation) is complete.** Sign-in, customers, invoices
-and the other modules are not built yet. See [docs/milestones.md](docs/milestones.md).
+**Status: Milestones 1 and 2 are complete:** the foundation, sign-in, company
+profiles, employees and permissions. Customers, invoices and the other modules
+are not built yet. See [docs/milestones.md](docs/milestones.md).
 
-> There is no sign-in yet. Docker Compose therefore publishes every port on
-> `127.0.0.1` only. Do not put this version on a network or the internet.
+> Docker Compose opens BizLedger on this computer only (`127.0.0.1`). Putting it
+> on a network or the internet needs HTTPS and `ENVIRONMENT=production`, which
+> Milestone 7 covers.
 
 ## Run it on Windows (PowerShell)
 
 You need [Docker Desktop](https://www.docker.com/products/docker-desktop/), running.
 Open PowerShell in the `BizLedger` folder.
 
-**1. Create `.env` with a random database password (first time only)**
+**1. Create `.env` with random secrets (first time only)**
 
 ```powershell
-(Get-Content .env.example) -replace '^POSTGRES_PASSWORD=.*', "POSTGRES_PASSWORD=$([guid]::NewGuid().ToString('N'))" | Set-Content .env -Encoding ascii
+$id = { [guid]::NewGuid().ToString('N') }
+(Get-Content .env.example) -replace '^POSTGRES_PASSWORD=.*', "POSTGRES_PASSWORD=$(& $id)" -replace '^JWT_SECRET=.*', "JWT_SECRET=$(& $id)$(& $id)" | Set-Content .env -Encoding ascii
 ```
 
 Do not run this again later: PostgreSQL keeps the first password it was given.
+If you already ran Milestone 1, follow [Upgrade](#upgrade-from-milestone-1) instead.
 
 **2. Start everything**
 
@@ -31,11 +35,19 @@ docker compose up --build -d --wait
 This starts PostgreSQL, applies the migrations, adds the two companies, and
 starts the API and the web app.
 
-**3. Open it**
+**3. Create your account (first time only)**
+
+```powershell
+docker compose exec backend python -m app.cli create-super-admin
+```
+
+It asks for your email, name and a password. The password is not shown while you
+type. A super admin can open every company and add everyone else in the app.
+
+**4. Open it and sign in**
 
 ```powershell
 Start-Process http://127.0.0.1:5173
-Invoke-RestMethod http://127.0.0.1:8000/api/v1/health
 ```
 
 | Address | What it is |
@@ -52,6 +64,40 @@ docker compose down
 
 `docker compose down -v` also deletes the database. Use it only when you want to
 lose all data.
+
+## Upgrade from Milestone 1
+
+Run this in the folder that contains the old `BizLedger` folder and the new zip.
+It keeps your database.
+
+```powershell
+cd BizLedger
+docker compose down
+cd ..
+Rename-Item BizLedger BizLedger-milestone-1
+Expand-Archive .\BizLedger-milestone-2.zip -DestinationPath .
+Copy-Item BizLedger-milestone-1\.env BizLedger\.env
+cd BizLedger
+Add-Content .env "JWT_SECRET=$([guid]::NewGuid().ToString('N'))$([guid]::NewGuid().ToString('N'))" -Encoding ascii
+docker compose up --build -d --wait
+```
+
+Then continue with step 3 above.
+
+## People and passwords
+
+- **Add an employee:** choose a company at the top, then Employees, Add employee.
+  Email is off at first, so the app shows a one-time link for you to pass on. The
+  employee uses it to set their own password.
+- **Forgotten password:** an administrator opens Employees, Manage, Create
+  password link. When email is set up, people can also use "Forgot your
+  password?" themselves.
+- **Locked out of the super admin account:** run
+  `docker compose exec backend python -m app.cli password-link`.
+- **Turn email on:** fill in the `SMTP_` lines in `.env`, then run
+  `docker compose up -d --wait`.
+
+What each role can do is in [docs/access-control.md](docs/access-control.md).
 
 ## Develop with live reload
 
@@ -107,7 +153,7 @@ npm.cmd run build
 
 | What you see | What to do |
 | --- | --- |
-| `Set POSTGRES_PASSWORD in .env` | Do step 1. |
+| `Set POSTGRES_PASSWORD in .env` or `Set JWT_SECRET in .env` | Do step 1, or the upgrade steps if you already have a `.env`. |
 | `port is already allocated` | Change `POSTGRES_PORT`, `BACKEND_PORT` or `FRONTEND_PORT` in `.env`. |
 | `password authentication failed` | `.env` no longer has the password the database was created with. Put it back. |
 | Anything else | `docker compose ps`, then `docker compose logs backend migrate` |
@@ -118,7 +164,7 @@ npm.cmd run build
 backend/    FastAPI application, Alembic migrations, tests
 frontend/   React application
 docs/       Architecture, milestones, invoice layout notes
-storage/    Uploaded and generated files (not committed)
+storage/    Uploaded logos and later PDFs (not committed). Back it up with the database.
 ```
 
-More detail: [docs/architecture.md](docs/architecture.md).
+More detail: [architecture](docs/architecture.md) and [access control](docs/access-control.md).
