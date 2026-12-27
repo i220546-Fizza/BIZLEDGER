@@ -5,7 +5,9 @@ from app.models.audit import AuditLog
 from app.models.auth import AuthSession, PasswordToken, RateLimit
 from app.models.company import Company
 from app.models.customer import Customer
+from app.models.invoice import CreditNote, CreditNoteItem, Invoice, InvoiceItem
 from app.models.product import Category, Product
+from app.models.settings import CompanySettings, DocumentSequence, TaxRate
 from app.models.user import User
 
 __all__ = [
@@ -14,12 +16,19 @@ __all__ = [
     "Category",
     "Company",
     "CompanyMember",
+    "CompanySettings",
+    "CreditNote",
+    "CreditNoteItem",
     "Customer",
+    "DocumentSequence",
+    "Invoice",
+    "InvoiceItem",
     "PasswordToken",
     "Permission",
     "Product",
     "RateLimit",
     "Role",
     "RolePermission",
+    "TaxRate",
     "User",
 ]

@@ -17,3 +17,7 @@ class Perm(StrEnum):
     CUSTOMERS_MANAGE = "customers.manage"
     PRODUCTS_VIEW = "products.view"
     PRODUCTS_MANAGE = "products.manage"
+    INVOICES_VIEW = "invoices.view"
+    INVOICES_CREATE = "invoices.create"
+    INVOICES_APPROVE = "invoices.approve"
+    SETTINGS_MANAGE = "settings.manage"

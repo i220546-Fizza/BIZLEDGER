@@ -15,6 +15,8 @@ argon2-cffi-bindings==26.2.0
     # via argon2-cffi
 cffi==2.1.1
     # via argon2-cffi-bindings
+charset-normalizer==3.5.3
+    # via reportlab
 click==8.5.1
     # via uvicorn
 dnspython==2.9.2
@@ -40,7 +42,9 @@ markupsafe==3.0.4
 opentelemetry-api==1.46.2
     # via fastapi
 pillow==13.0.0
-    # via bizledger-backend (pyproject.toml)
+    # via
+    #   bizledger-backend (pyproject.toml)
+    #   reportlab
 psycopg==3.3.11
     # via bizledger-backend (pyproject.toml)
 psycopg-binary==3.3.11 ; implementation_name != 'pypy'
@@ -66,6 +70,8 @@ python-multipart==0.0.37
     # via bizledger-backend (pyproject.toml)
 pyyaml==6.0.5
     # via uvicorn
+reportlab==5.2.0
+    # via bizledger-backend (pyproject.toml)
 sqlalchemy==2.0.59
     # via
     #   bizledger-backend (pyproject.toml)
@@ -90,8 +96,10 @@ typing-inspection==0.4.5
     #   fastapi
     #   pydantic
     #   pydantic-settings
-tzdata==2026.6 ; sys_platform == 'win32'
-    # via psycopg
+tzdata==2026.6
+    # via
+    #   bizledger-backend (pyproject.toml)
+    #   psycopg
 uvicorn==0.58.0
     # via bizledger-backend (pyproject.toml)
 uvloop==0.24.0 ; platform_python_implementation != 'PyPy' and sys_platform != 'cygwin' and sys_platform != 'win32'

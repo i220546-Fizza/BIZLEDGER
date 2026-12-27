@@ -94,3 +94,7 @@ CanViewCustomers = Annotated[CompanyAccess, Depends(requires(Perm.CUSTOMERS_VIEW
 CanManageCustomers = Annotated[CompanyAccess, Depends(requires(Perm.CUSTOMERS_MANAGE))]
 CanViewProducts = Annotated[CompanyAccess, Depends(requires(Perm.PRODUCTS_VIEW))]
 CanManageProducts = Annotated[CompanyAccess, Depends(requires(Perm.PRODUCTS_MANAGE))]
+CanViewInvoices = Annotated[CompanyAccess, Depends(requires(Perm.INVOICES_VIEW))]
+CanCreateInvoices = Annotated[CompanyAccess, Depends(requires(Perm.INVOICES_CREATE))]
+CanApproveInvoices = Annotated[CompanyAccess, Depends(requires(Perm.INVOICES_APPROVE))]
+CanManageSettings = Annotated[CompanyAccess, Depends(requires(Perm.SETTINGS_MANAGE))]

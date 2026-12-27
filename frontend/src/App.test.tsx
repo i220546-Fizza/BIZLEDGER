@@ -4,13 +4,10 @@ import { describe, expect, it } from 'vitest'
 import { EVERFINE, HEALTHY, renderApp } from '@/test/render-app'
 
 describe('dashboard', () => {
-  it('shows no numbers while there are no records behind them', async () => {
-    renderApp('/')
-    const label = await screen.findByText('Total sales')
-    const figures = label.closest('dl')!
-    expect(figures).toHaveTextContent('Outstanding receivables')
-    expect(figures.textContent).not.toMatch(/\d/)
-    expect(screen.getByText('No invoices yet')).toBeInTheDocument()
+  it('shows no figures when the server sends none', async () => {
+    renderApp('/', { 'GET /dashboard': { status: 502, body: null } })
+    expect(await screen.findByRole('alert')).toHaveTextContent('unexpected response')
+    expect(screen.queryByText('Total sales')).not.toBeInTheDocument()
   })
 })
 
@@ -100,6 +97,6 @@ describe('system status', () => {
 })
 
 it('says plainly that an unbuilt module is not built', async () => {
-  renderApp('/invoices')
-  expect(await screen.findByText('Not built yet. Planned for Milestone 4.')).toBeInTheDocument()
+  renderApp('/quotations')
+  expect(await screen.findByText('Not built yet. Planned for Milestone 5.')).toBeInTheDocument()
 })

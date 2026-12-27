@@ -27,7 +27,17 @@ COMPANY_ROUTES = [route for route in ROUTES if "{company_id}" in route[1]]
 
 def fill(path: str, company_id) -> str:
     path = path.replace("{company_id}", str(company_id))
-    for name in ("{employee_id}", "{user_id}", "{customer_id}", "{product_id}", "{category_id}"):
+    path = path.replace("{kind}", "sales_tax")
+    for name in (
+        "{employee_id}",
+        "{user_id}",
+        "{customer_id}",
+        "{product_id}",
+        "{category_id}",
+        "{invoice_id}",
+        "{credit_note_id}",
+        "{tax_rate_id}",
+    ):
         path = path.replace(name, str(uuid.uuid4()))
     assert "{" not in path, "Teach fill() about the new path parameter"
     return path
@@ -39,7 +49,41 @@ def body_for(method: str, path: str) -> dict:
         return {"files": {"file": ("logo.png", b"x")}}
     product = {"kind": "product", "name": "X", "tax_category": "standard"}
     company = "/api/v1/companies/{company_id}"
+    invoice = f"{company}/invoices/{{invoice_id}}"
+    amounts = {
+        "kind": "non_tax",
+        "issue_date": "2026-01-01",
+        "items": [{"description": "X", "quantity": "1", "unit_price": "1"}],
+    }
+    content = amounts | {"customer_id": str(uuid.uuid4())}
+    reason = {"version": 1, "reason": "X"}
+    credit = reason | {"items": [{"invoice_item_id": str(uuid.uuid4()), "quantity": "1"}]}
     bodies = {
+        ("post", f"{company}/invoices"): content,
+        ("post", f"{company}/invoices/calculate"): amounts,
+        ("put", invoice): content | {"version": 1},
+        ("post", f"{invoice}/submit"): {"version": 1},
+        ("post", f"{invoice}/approve"): {"version": 1},
+        ("post", f"{invoice}/mark-sent"): {"version": 1},
+        ("post", f"{invoice}/send-back"): reason,
+        ("post", f"{invoice}/cancel"): reason,
+        ("post", f"{invoice}/correct"): reason,
+        ("post", f"{invoice}/credit-notes"): credit,
+        ("put", f"{company}/settings/documents"): {
+            "accent_color": "#000000",
+            "show_side_strip": True,
+            "show_amount_in_words": False,
+            "invoice_note": None,
+            "prices_include_tax": False,
+            "payment_terms": None,
+            "due_days": None,
+        },
+        ("post", f"{company}/settings/tax-rates"): {
+            "tax_category": "standard",
+            "rate": "1",
+            "effective_from": "2026-01-01",
+        },
+        ("put", f"{company}/settings/numbering/{{kind}}"): {"prefix": "X", "next_number": 1},
         ("post", f"{company}/customers"): {"name": "X"},
         ("patch", f"{company}/customers/{{customer_id}}"): {"name": "X"},
         ("post", f"{company}/products"): product,
@@ -65,7 +109,7 @@ def body_for(method: str, path: str) -> dict:
 
 
 def test_there_are_company_routes_to_check():
-    assert len(COMPANY_ROUTES) >= 22
+    assert len(COMPANY_ROUTES) >= 44
 
 
 @pytest.mark.parametrize(("method", "path"), sorted(set(ROUTES) - PUBLIC))
@@ -185,6 +229,76 @@ def test_database_itself_refuses_a_category_from_another_company(world):
     with pytest.raises(IntegrityError):
         world.session.flush()
     world.session.rollback()
+
+
+def test_invoices_of_another_company_are_not_found(world):
+    headers = world.person("admin@example.com", world.everfine, "company_admin")
+    owner = world.super_admin()
+    theirs = f"/api/v1/companies/{world.hashir.id}"
+    ours = f"/api/v1/companies/{world.everfine.id}"
+
+    def post(url, who, body, status=201):
+        response = world.client.post(url, headers=who, json=body)
+        assert response.status_code == status, response.text
+        return response.json()
+
+    customer = post(f"{theirs}/customers", owner, {"name": "Theirs"})
+    product = post(
+        f"{theirs}/products",
+        owner,
+        {"kind": "product", "name": "Theirs", "tax_category": "standard"},
+    )
+    content = {
+        "kind": "non_tax",
+        "issue_date": "2026-01-01",
+        "customer_id": customer["id"],
+        "items": [{"description": "X", "quantity": "2", "unit_price": "5"}],
+    }
+    draft = post(f"{theirs}/invoices", owner, content)
+    final = post(f"{theirs}/invoices/{draft['id']}/approve", owner, {"version": 1}, 200)
+    line = {"invoice_item_id": final["items"][0]["id"], "quantity": "1"}
+    credit = {"version": final["version"], "reason": "X", "items": [line]}
+    final = post(f"{theirs}/invoices/{draft['id']}/credit-notes", owner, credit)
+    rate = post(
+        f"{theirs}/settings/tax-rates",
+        owner,
+        {"tax_category": "standard", "rate": "9", "effective_from": "2026-01-01"},
+    )
+
+    # Every invoice route, with real ids from the other company.
+    ids = {
+        "{company_id}": str(world.everfine.id),
+        "{invoice_id}": final["id"],
+        "{credit_note_id}": final["credit_notes"][0]["id"],
+        "{tax_rate_id}": rate["id"],
+    }
+    checked = 0
+    for method, path in COMPANY_ROUTES:
+        if any(name in path for name in list(ids)[1:]):
+            url = path
+            for name, value in ids.items():
+                url = url.replace(name, value)
+            body = body_for(method, path)
+            if "version" in body.get("json", {}):
+                body["json"]["version"] = final["version"]
+            response = world.client.request(method, url, headers=headers, **body)
+            assert response.status_code == 404, (method, path, response.text)
+            checked += 1
+    assert checked >= 14
+
+    # Nor can their customer or product be used on one of our invoices.
+    post(f"{ours}/invoices", headers, content, 404)
+    mine = post(f"{ours}/customers", headers, {"name": "Mine"})
+    items = [content["items"][0] | {"product_id": product["id"]}]
+    post(f"{ours}/invoices", headers, content | {"customer_id": mine["id"], "items": items}, 404)
+
+    assert world.client.get(f"{ours}/invoices", headers=headers).json()["total"] == 0
+    assert world.client.get(f"{ours}/settings/tax-rates", headers=headers).json() == []
+    figures = world.client.get("/api/v1/dashboard", headers=headers).json()
+    assert (figures["invoices"], figures["recent_invoices"]) == (0, [])
+    params = {"company_id": str(world.hashir.id)}
+    response = world.client.get("/api/v1/dashboard", headers=headers, params=params)
+    assert response.status_code == 404
 
 
 def test_roles_are_separate_in_each_company(world):

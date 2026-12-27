@@ -23,3 +23,10 @@ export function onlyChanged<T extends Record<string, unknown>>(
     Object.entries(values).filter(([name]) => dirtyFields[name as keyof T]),
   ) as Partial<T>
 }
+
+/** A number typed as text, with commas allowed. It stays text all the way to the server. */
+export const decimalText = (places: number, message: string) =>
+  z
+    .string()
+    .transform((value) => value.replace(/[,\s]/g, ''))
+    .refine((value) => new RegExp(`^\\d{1,9}(\\.\\d{1,${places}})?$`).test(value), { message })

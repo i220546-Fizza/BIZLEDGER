@@ -15,6 +15,10 @@ const ADMIN_PERMISSIONS = [
   'employees.view',
   'products.manage',
   'products.view',
+  'invoices.view',
+  'invoices.create',
+  'invoices.approve',
+  'settings.manage',
 ]
 export const EVERFINE = {
   id: '7d0f3a52-9d0b-4c53-8a35-5f8b8d1f0a01',
@@ -31,7 +35,7 @@ export const HASHIR = {
   slug: 'hashir-associates',
   is_active: true,
   role: 'Viewer',
-  permissions: ['company.view', 'customers.view', 'products.view'],
+  permissions: ['company.view', 'customers.view', 'products.view', 'invoices.view'],
   missing_details: [],
 }
 export const EVERFINE_DETAILS = {
@@ -63,6 +67,21 @@ export const USER = {
 }
 export const SIGNED_IN = { status: 200, body: { access_token: 'first', user: USER } }
 
+/** What a company without any invoices reports. */
+export const EMPTY_DASHBOARD = {
+  total_sales: '0.00',
+  outstanding: '0.00',
+  invoices: 0,
+  paid: 0,
+  partially_paid: 0,
+  unpaid: 0,
+  credited: 0,
+  overdue: 0,
+  months: [{ month: '2026-01-01', amount: '0.00' }],
+  top_customers: [],
+  recent_invoices: [],
+}
+
 type Reply = { status: number; body?: unknown }
 type Handler = Reply | ((request: { body: unknown; token: string | null }) => Reply)
 
@@ -79,6 +98,9 @@ export function renderApp(path: string, replies: Record<string, Handler> = {}) {
     'POST /auth/refresh': SIGNED_IN,
     'GET /health': { status: 200, body: HEALTHY },
     'GET /companies': { status: 200, body: [EVERFINE, HASHIR] },
+    'GET /dashboard': { status: 200, body: EMPTY_DASHBOARD },
+    [`GET /dashboard?company_id=${EVERFINE.id}`]: { status: 200, body: EMPTY_DASHBOARD },
+    [`GET /dashboard?company_id=${HASHIR.id}`]: { status: 200, body: EMPTY_DASHBOARD },
     ...replies,
   }
   const calls: { route: string; body: unknown }[] = []

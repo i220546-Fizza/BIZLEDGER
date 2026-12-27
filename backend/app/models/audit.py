@@ -21,6 +21,8 @@ class AuditLog(UUIDPrimaryKeyMixin, Base):
     # NULL for events about an account rather than a company, such as sign-in.
     company_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("companies.id"))
     actor_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    # The record this is about, for showing one record's history.
+    record_id: Mapped[uuid.UUID | None] = mapped_column(index=True)
     action: Mapped[str] = mapped_column(String(80))
     # Whom or what it was about, as it was called at that moment.
     subject: Mapped[str] = mapped_column(String(300))

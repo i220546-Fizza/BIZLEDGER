@@ -26,6 +26,20 @@ const ACTIONS: Record<string, string> = {
   'category.created': 'Category added',
   'category.renamed': 'Category renamed',
   'category.deleted': 'Category deleted',
+  'invoice.created': 'Invoice draft created',
+  'invoice.updated': 'Invoice draft changed',
+  'invoice.deleted': 'Invoice draft deleted',
+  'invoice.recalculated': 'Totals updated after a tax rate change',
+  'invoice.submitted': 'Invoice submitted for approval',
+  'invoice.sent_back': 'Invoice sent back to draft',
+  'invoice.approved': 'Invoice approved',
+  'invoice.sent': 'Invoice marked as sent',
+  'invoice.cancelled': 'Invoice cancelled',
+  'credit_note.issued': 'Credit note issued',
+  'tax_rate.added': 'Tax rate added',
+  'tax_rate.deleted': 'Tax rate deleted',
+  'numbering.updated': 'Document numbering changed',
+  'settings.updated': 'Document settings changed',
   'account.activated': 'Account activated',
   'account.deactivated': 'Account deactivated',
   'account.super_admin_created': 'Super admin created on the server',
@@ -55,14 +69,30 @@ const FIELDS: Record<string, string> = {
   unit: 'Unit',
   default_price: 'Default price',
   tax_category: 'Tax category',
+  total: 'Total',
+  reason: 'Reason',
+  credit_note: 'Credit note',
+  copied_from: 'Copied from',
+  corrects: 'Replaces',
+  rate: 'Rate',
+  effective_from: 'From',
+  prefix: 'Prefix',
+  next_number: 'Next number',
+  accent_color: 'Colour',
+  show_side_strip: 'Side strip',
+  show_amount_in_words: 'Amount in words',
+  invoice_note: 'Invoice note',
+  prices_include_tax: 'Prices include tax',
+  payment_terms: 'Payment terms',
+  due_days: 'Days to pay',
 }
 
-const value = z.union([z.string(), z.boolean()]).nullable()
+const value = z.union([z.string(), z.boolean(), z.number()]).nullable()
 const change = z.object({ from: value, to: value })
 
 function show(item: z.infer<typeof value>): string {
   if (typeof item === 'boolean') return item ? 'yes' : 'no'
-  return item ?? 'blank'
+  return item === null ? 'blank' : String(item)
 }
 
 export function describeAction(action: string): string {

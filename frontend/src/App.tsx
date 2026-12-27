@@ -10,6 +10,9 @@ import { CustomersPage } from '@/pages/customers-page'
 import { DashboardPage } from '@/pages/dashboard-page'
 import { EmployeesPage } from '@/pages/employees-page'
 import { ForgotPasswordPage } from '@/pages/forgot-password-page'
+import { InvoiceEditPage } from '@/pages/invoice-edit-page'
+import { InvoicePage } from '@/pages/invoice-page'
+import { InvoicesPage } from '@/pages/invoices-page'
 import { LoginPage } from '@/pages/login-page'
 import { NotFoundPage } from '@/pages/not-found-page'
 import { PlannedPage } from '@/pages/planned-page'
@@ -18,12 +21,6 @@ import { SetPasswordPage } from '@/pages/set-password-page'
 import { SettingsPage } from '@/pages/settings-page'
 
 const PLANNED = [
-  {
-    path: 'invoices',
-    title: 'Invoices',
-    milestone: 4,
-    scope: 'Sales tax and non-tax invoices, approval, PDF, printing and credit notes.',
-  },
   {
     path: 'quotations',
     title: 'Quotations',
@@ -61,6 +58,10 @@ export function App() {
           <Route index element={<DashboardPage />} />
           <Route path="companies" element={<CompaniesPage />} />
           <Route path="companies/:companyId" element={<CompanyPage />} />
+          <Route path="invoices" element={<InvoicesPage />} />
+          <Route path="invoices/new" element={<InvoiceEditPage />} />
+          <Route path="invoices/:invoiceId" element={<InvoicePage />} />
+          <Route path="invoices/:invoiceId/edit" element={<InvoiceEditPage />} />
           <Route path="customers" element={<CustomersPage />} />
           <Route path="customers/new" element={<CustomerPage />} />
           <Route path="customers/:customerId" element={<CustomerPage />} />

@@ -19,6 +19,7 @@ def record(
     actor: User | None,
     ip: str | None,
     company_id: uuid.UUID | None = None,
+    record_id: uuid.UUID | None = None,
     details: dict[str, Any] | None = None,
 ) -> None:
     """Add an entry to the caller's transaction, so both are saved or neither is.
@@ -32,6 +33,7 @@ def record(
             actor_id=actor.id if actor else None,
             ip_address=ip,
             company_id=company_id,
+            record_id=record_id,
             details=details or {},
         )
     )
@@ -53,7 +55,11 @@ def apply_changes(row: Any, values: dict[str, Any]) -> dict[str, Any]:
 
 
 def list_entries(
-    session: Session, *, company_id: uuid.UUID | None, before: uuid.UUID | None
+    session: Session,
+    *,
+    company_id: uuid.UUID | None,
+    before: uuid.UUID | None = None,
+    record_id: uuid.UUID | None = None,
 ) -> AuditLogPage:
     """Newest first. company_id None means every company and account event."""
     query = (
@@ -65,6 +71,8 @@ def list_entries(
     )
     if company_id is not None:
         query = query.where(AuditLog.company_id == company_id)
+    if record_id is not None:
+        query = query.where(AuditLog.record_id == record_id)
     if before is not None:
         cursor = session.get(AuditLog, before)
         if cursor is None or (company_id is not None and cursor.company_id != company_id):

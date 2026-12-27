@@ -1,0 +1,304 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { addDays } from '@/lib/dates'
+import { formatQuantity } from '@/lib/money'
+import { apiError, EMPTY_DASHBOARD, EVERFINE, renderApp } from '@/test/render-app'
+
+const ID = '7d0f3a52-9d0b-4c53-8a35-5f8b8d1f1a01'
+const ITEM_ID = '7d0f3a52-9d0b-4c53-8a35-5f8b8d1f1b01'
+const CUSTOMER_ID = '7d0f3a52-9d0b-4c53-8a35-5f8b8d1f0d01'
+const base = `/companies/${EVERFINE.id}`
+const one = `${base}/invoices/${ID}`
+
+const DRAFT = {
+  id: ID,
+  kind: 'sales_tax',
+  status: 'draft',
+  number: null,
+  customer_id: CUSTOMER_ID,
+  customer_name: 'Test Buyer',
+  issue_date: '2026-01-05',
+  due_date: null,
+  po_number: null,
+  total: '1100.00',
+  balance: '1100.00',
+  subtotal: '1000.00',
+  discount_total: '0.00',
+  tax_total: '100.00',
+  version: 3,
+  is_final: false,
+  was_sent: false,
+  payment_terms: null,
+  notes: null,
+  prices_include_tax: false,
+  amount_credited: '0.00',
+  amount_paid: '0.00',
+  buyer: { name: 'Test Buyer', address: null, ntn: null, strn: null },
+  items: [
+    {
+      id: ITEM_ID,
+      product_id: null,
+      description: 'Test bag',
+      quantity: '10.000',
+      unit: 'pcs',
+      unit_price: '100.00',
+      discount: '0.00',
+      tax_category: 'standard',
+      tax_rate: '10.000',
+      net_amount: '1000.00',
+      tax_amount: '100.00',
+      gross_amount: '1100.00',
+      quantity_credited: '0.000',
+    },
+  ],
+  credit_notes: [],
+  corrects: null,
+  corrected_by: [],
+  cancel_reason: null,
+  blockers: [],
+}
+const APPROVED = { ...DRAFT, status: 'approved', number: 'ST-7', is_final: true, version: 4 }
+const SETTINGS = {
+  accent_color: '#404040',
+  show_side_strip: true,
+  show_amount_in_words: false,
+  invoice_note: null,
+  prices_include_tax: false,
+  payment_terms: '30 days',
+  due_days: 30,
+}
+const ok = (body: unknown) => ({ status: 200, body })
+const shown = (invoice: object) => ({
+  [`GET ${one}`]: ok(invoice),
+  [`GET ${one}/history`]: ok({ entries: [] }),
+})
+
+beforeEach(() => localStorage.setItem('bizledger.company', EVERFINE.id))
+
+it('formats quantities and adds days across a month end', () => {
+  expect(formatQuantity('1500.500')).toBe('1,500.5')
+  expect(formatQuantity('100.000')).toBe('100')
+  expect(addDays('2026-12-15', 30)).toBe('2027-01-14')
+})
+
+describe('writing an invoice', () => {
+  it('sends typed numbers as text and shows totals from the server', async () => {
+    const user = userEvent.setup()
+    const { calls } = renderApp('/invoices/new', {
+      [`GET ${base}/settings/documents`]: ok(SETTINGS),
+      [`GET ${base}/customers?status=active&page=1`]: ok({
+        total: 1,
+        items: [
+          {
+            id: CUSTOMER_ID,
+            name: 'Test Buyer',
+            business_name: null,
+            contact_person: null,
+            email: null,
+            phone: null,
+            billing_address: null,
+            shipping_address: null,
+            ntn: null,
+            strn: null,
+            notes: null,
+            is_active: true,
+          },
+        ],
+      }),
+      // Deliberately not what 2 x 1,250.50 comes to: the screen must not calculate.
+      [`POST ${base}/invoices/calculate`]: ok({
+        subtotal: '7.00',
+        discount_total: '0.00',
+        tax_total: '1.00',
+        total: '8.00',
+        items: [],
+      }),
+      [`POST ${base}/invoices`]: { status: 201, body: DRAFT },
+      ...shown(DRAFT),
+    })
+
+    await user.click(await screen.findByRole('button', { name: 'Save draft' }))
+    expect(await screen.findByText('Choose a customer.')).toBeInTheDocument()
+    expect(screen.getByText('Describe the item.')).toBeInTheDocument()
+
+    await user.click(screen.getByLabelText('Customer'))
+    await user.click(await screen.findByRole('button', { name: 'Test Buyer' }))
+    await user.type(screen.getByLabelText('Description'), 'Test bag')
+    await user.clear(screen.getByLabelText('Quantity'))
+    await user.type(screen.getByLabelText('Quantity'), '2')
+    await user.type(screen.getByLabelText('Unit price'), '1,250.50')
+    expect(await screen.findByText('8.00')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Save draft' }))
+    expect(await screen.findByRole('heading', { name: 'Draft invoice' })).toBeInTheDocument()
+    const sent = calls.find(({ route }) => route === `POST ${base}/invoices`)?.body
+    expect(sent).toMatchObject({
+      customer_id: CUSTOMER_ID,
+      payment_terms: '30 days',
+      items: [{ quantity: '2', unit_price: '1250.50', discount: '0', tax_category: 'standard' }],
+    })
+  })
+
+  it('hides tax on a non-tax invoice and keeps the version it started from', async () => {
+    const user = userEvent.setup()
+    const { calls } = renderApp(`/invoices/${ID}/edit`, {
+      [`GET ${base}/settings/documents`]: ok(SETTINGS),
+      [`POST ${base}/invoices/calculate`]: apiError(409, 'No tax rate is set.'),
+      [`PUT ${one}`]: apiError(409, 'Someone changed this invoice.'),
+      ...shown(DRAFT),
+    })
+
+    expect(await screen.findByLabelText('Quantity')).toHaveValue('10')
+    expect(await screen.findByText('No tax rate is set.')).toBeInTheDocument()
+    await user.selectOptions(screen.getByLabelText('Invoice type'), 'non_tax')
+    expect(screen.queryByLabelText('Sales tax')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText(/already include sales tax/)).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Save draft' }))
+    expect(await screen.findByText('Someone changed this invoice.')).toBeInTheDocument()
+    expect(calls.find(({ route }) => route === `PUT ${one}`)?.body).toMatchObject({
+      version: 3,
+      kind: 'non_tax',
+    })
+  })
+})
+
+describe('an invoice', () => {
+  it('is approved after a confirmation', async () => {
+    const user = userEvent.setup()
+    let current: object = DRAFT
+    const { calls } = renderApp(`/invoices/${ID}`, {
+      ...shown(DRAFT),
+      [`GET ${one}`]: () => ok(current),
+      [`POST ${one}/approve`]: () => {
+        current = APPROVED
+        return ok(APPROVED)
+      },
+    })
+
+    await user.click(await screen.findByRole('button', { name: 'Approve' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Approve this invoice?' })
+    expect(calls.some(({ route }) => route.endsWith('/approve'))).toBe(false)
+    await user.click(within(dialog).getByRole('button', { name: 'Approve' }))
+
+    expect(await screen.findByRole('heading', { name: 'ST-7' })).toBeInTheDocument()
+    expect(calls.find(({ route }) => route.endsWith('/approve'))?.body).toEqual({ version: 3 })
+    expect(screen.queryByRole('link', { name: 'Edit' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Correct this invoice' })).toBeInTheDocument()
+  })
+
+  it('cannot be approved while details are missing', async () => {
+    const blockers = ["Add the company's STRN under Companies before approving."]
+    renderApp(`/invoices/${ID}`, shown({ ...DRAFT, blockers }))
+    expect(await screen.findByText(/Add the company's STRN/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument()
+  })
+
+  it('offers no approval or credit to someone who may only write drafts', async () => {
+    const permissions = ['invoices.view', 'invoices.create']
+    renderApp(`/invoices/${ID}`, {
+      'GET /companies': ok([{ ...EVERFINE, permissions }]),
+      ...shown(APPROVED),
+    })
+    expect(await screen.findByRole('button', { name: 'Duplicate' })).toBeInTheDocument()
+    for (const name of ['Approve', 'Correct this invoice', 'Issue credit note', 'Cancel invoice']) {
+      expect(screen.queryByRole('button', { name })).not.toBeInTheDocument()
+    }
+  })
+
+  it('is credited by quantity, with a reason', async () => {
+    const user = userEvent.setup()
+    const { calls } = renderApp(`/invoices/${ID}`, {
+      ...shown(APPROVED),
+      [`POST ${one}/credit-notes`]: { status: 201, body: APPROVED },
+    })
+    await user.click(await screen.findByRole('button', { name: 'Issue credit note' }))
+    const dialog = await screen.findByRole('dialog')
+    const confirm = within(dialog).getByRole('button', { name: 'Issue credit note' })
+    await user.type(within(dialog).getByLabelText('Test bag'), '4')
+    expect(confirm).toBeDisabled()
+    await user.type(within(dialog).getByLabelText('Reason'), 'Returned')
+    await user.click(confirm)
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(calls.find(({ route }) => route.endsWith('/credit-notes'))?.body).toEqual({
+      version: 4,
+      reason: 'Returned',
+      items: [{ invoice_item_id: ITEM_ID, quantity: '4' }],
+    })
+  })
+})
+
+it('filters the invoice list', async () => {
+  const user = userEvent.setup()
+  renderApp('/invoices', {
+    [`GET ${base}/invoices?page=1`]: ok({ items: [APPROVED], total: 1 }),
+    [`GET ${base}/invoices?status=overdue&page=1`]: ok({ items: [], total: 0 }),
+  })
+  expect(await screen.findByRole('link', { name: 'ST-7' })).toBeInTheDocument()
+  await user.selectOptions(screen.getByLabelText('Status'), 'overdue')
+  expect(await screen.findByText('No invoices match')).toBeInTheDocument()
+})
+
+describe('settings', () => {
+  const replies = {
+    [`GET ${base}/settings/documents`]: ok(SETTINGS),
+    [`GET ${base}/settings/tax-rates`]: ok([]),
+    [`GET ${base}/settings/numbering`]: ok([
+      { kind: 'sales_tax', prefix: 'ST-', next_number: 1 },
+    ]),
+  }
+
+  it('adds a tax rate', async () => {
+    const user = userEvent.setup()
+    const { calls } = renderApp('/settings', {
+      ...replies,
+      [`POST ${base}/settings/tax-rates`]: {
+        status: 201,
+        body: { id: ID, tax_category: 'standard', rate: '10.000', effective_from: '2026-01-01' },
+      },
+    })
+    await user.type(await screen.findByLabelText('Rate (%)'), '101')
+    await user.type(screen.getByLabelText('Starts on'), '2026-01-01')
+    await user.click(screen.getByRole('button', { name: 'Add rate' }))
+    expect(await screen.findByText('Enter 100 or less.')).toBeInTheDocument()
+
+    await user.clear(screen.getByLabelText('Rate (%)'))
+    await user.type(screen.getByLabelText('Rate (%)'), '10')
+    await user.click(screen.getByRole('button', { name: 'Add rate' }))
+    await waitFor(() =>
+      expect(calls).toContainEqual({
+        route: `POST ${base}/settings/tax-rates`,
+        body: { tax_category: 'standard', rate: '10', effective_from: '2026-01-01' },
+      }),
+    )
+  })
+
+  it('shows rates but no forms to someone who cannot change them', async () => {
+    renderApp('/settings', {
+      ...replies,
+      'GET /companies': ok([{ ...EVERFINE, permissions: ['invoices.view'] }]),
+    })
+    expect(await screen.findByText(/No rates yet/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Add rate' })).not.toBeInTheDocument()
+    expect(screen.queryByText('Document numbers')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Save settings' })).not.toBeInTheDocument()
+  })
+})
+
+it('shows dashboard figures exactly as the server sends them', async () => {
+  renderApp('/', {
+    [`GET /dashboard?company_id=${EVERFINE.id}`]: ok({
+      ...EMPTY_DASHBOARD,
+      total_sales: '123456789012.34',
+      invoices: 3,
+      months: [
+        { month: '2026-01-01', amount: '0.00' },
+        { month: '2026-02-01', amount: '1250.50' },
+      ],
+    }),
+  })
+  expect(await screen.findByText('123,456,789,012.34')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'February 2026: 1,250.50' })).toBeInTheDocument()
+})

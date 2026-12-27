@@ -29,6 +29,10 @@ cffi==2.1.1
     # via
     #   -c requirements.txt
     #   argon2-cffi-bindings
+charset-normalizer==3.5.3
+    # via
+    #   -c requirements.txt
+    #   reportlab
 click==8.5.1
     # via
     #   -c requirements.txt
@@ -92,6 +96,7 @@ pillow==13.0.0
     # via
     #   -c requirements.txt
     #   bizledger-backend (pyproject.toml)
+    #   reportlab
 pluggy==1.7.0
     # via pytest
 psycopg==3.3.11
@@ -126,6 +131,8 @@ pyjwt==2.15.1
     # via
     #   -c requirements.txt
     #   bizledger-backend (pyproject.toml)
+pypdf==7.4.2
+    # via bizledger-backend (pyproject.toml:dev)
 pytest==9.2.0
     # via bizledger-backend (pyproject.toml:dev)
 python-dotenv==1.2.5
@@ -141,6 +148,10 @@ pyyaml==6.0.5
     # via
     #   -c requirements.txt
     #   uvicorn
+reportlab==5.2.0
+    # via
+    #   -c requirements.txt
+    #   bizledger-backend (pyproject.toml)
 ruff==0.17.8
     # via bizledger-backend (pyproject.toml:dev)
 sqlalchemy==2.0.59
@@ -177,9 +188,10 @@ typing-inspection==0.4.5
     #   fastapi
     #   pydantic
     #   pydantic-settings
-tzdata==2026.6 ; sys_platform == 'win32'
+tzdata==2026.6
     # via
     #   -c requirements.txt
+    #   bizledger-backend (pyproject.toml)
     #   psycopg
 uvicorn==0.58.0
     # via

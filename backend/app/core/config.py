@@ -1,10 +1,12 @@
 """Application settings, read from the environment and the repository's .env file."""
 
+from datetime import date, datetime
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
+from zoneinfo import ZoneInfo
 
-from pydantic import Field, SecretStr, model_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import URL
 
@@ -36,6 +38,9 @@ class Settings(BaseSettings):
     app_url: str = ""
     frontend_port: int = 5173
 
+    # Decides which day "today" is, for due dates and new documents.
+    business_timezone: str = "Asia/Karachi"
+
     storage_dir: Path = REPO_ROOT / "storage"
 
     # System email, used for password links. Blank host means email is off.
@@ -51,6 +56,15 @@ class Settings(BaseSettings):
         if self.smtp_host and not self.smtp_from:
             raise ValueError("SMTP_FROM is required when SMTP_HOST is set")
         return self
+
+    @field_validator("business_timezone")
+    @classmethod
+    def _timezone_exists(cls, value: str) -> str:
+        ZoneInfo(value)
+        return value
+
+    def today(self) -> date:
+        return datetime.now(ZoneInfo(self.business_timezone)).date()
 
     @property
     def public_url(self) -> str:

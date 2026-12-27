@@ -22,7 +22,6 @@
 Known limits:
 
 - Names and email addresses of people cannot be edited yet.
-- The company switcher has no business records to filter on the dashboard.
 
 ## 3. Customers and products: complete
 
@@ -32,12 +31,28 @@ Known limits:
 
 Known limits:
 
-- A customer's documents, balance and ledger appear with Milestones 4 to 6.
+- A customer's quotations, payments and ledger appear with Milestones 5 and 6.
 - There is no import from Excel or CSV.
+
+## 4. Invoices and PDFs: complete
+
+- Sales tax rates by company, category and start date, with none built in
+- Sales tax and non-tax invoices, prices with or without tax, discounts per line
+- Draft, approval, sent, overdue and cancelled, with history on each invoice
+- Numbering per company and document type, given at approval
+- Approved invoices locked by the application and by the database
+- Credit notes for part or all of an invoice, and corrections
+- PDF in the layout of the Everfine invoice, adjustable for each company
+- Dashboard figures from approved invoices
+
+Known limits:
+
+- "Mark as sent" records that you sent an invoice. BizLedger emails it from Milestone 6.
+- Partially paid and Paid appear with payments in Milestone 6.
+- The PDF font covers Latin, Greek and Cyrillic letters. Urdu text does not print yet.
 
 ## Pending
 
-4. Tax rules, invoices, approval, credit notes, invoice PDF
 5. Quotations and conversion to invoices
-6. Payments, company email, reports, live dashboard figures
+6. Payments, company email, reports, payment figures on the dashboard
 7. Full security review, HTTPS, backups, deployment

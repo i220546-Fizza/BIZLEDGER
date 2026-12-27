@@ -1,0 +1,44 @@
+import uuid
+from datetime import date
+from decimal import Decimal
+
+from pydantic import BaseModel
+
+from app.schemas.invoice import InvoiceSummary
+
+
+class MonthSales(BaseModel):
+    month: date
+    amount: Decimal
+
+
+class CustomerSales(BaseModel):
+    company_id: uuid.UUID
+    customer_id: uuid.UUID
+    name: str
+    amount: Decimal
+
+
+class RecentInvoice(InvoiceSummary):
+    company_id: uuid.UUID
+    company_name: str
+
+
+class DashboardRead(BaseModel):
+    """Approved invoices only. Cancelled ones are left out and credit notes taken off."""
+
+    # Without sales tax.
+    total_sales: Decimal
+    # With sales tax: what customers still owe.
+    outstanding: Decimal
+    invoices: int
+    paid: int
+    partially_paid: int
+    unpaid: int
+    # Nothing left to pay because credit notes took it all back.
+    credited: int
+    # Also counted as unpaid or partially paid.
+    overdue: int
+    months: list[MonthSales]
+    top_customers: list[CustomerSales]
+    recent_invoices: list[RecentInvoice]

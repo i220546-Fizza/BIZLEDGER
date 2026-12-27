@@ -12,6 +12,10 @@ export type Permission =
   | 'customers.manage'
   | 'products.view'
   | 'products.manage'
+  | 'invoices.view'
+  | 'invoices.create'
+  | 'invoices.approve'
+  | 'settings.manage'
 
 const companySummarySchema = z.object({
   id: z.uuid(),

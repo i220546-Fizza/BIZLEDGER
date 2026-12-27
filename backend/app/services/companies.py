@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.core.errors import AppError
 from app.core.permissions import Perm
-from app.models import Company, User
+from app.models import Company, Invoice, User
 from app.schemas.company import CompanyRead, CompanySummary, CompanyUpdate
 from app.services import access, audit, logos
 
@@ -110,7 +110,7 @@ def set_logo(session: Session, company: Company, content: bytes, actor: User, ip
     except Exception:
         logos.remove(company.logo_path)
         raise
-    logos.remove(old_path)
+    _discard_logo(session, company, old_path)
 
 
 def remove_logo(session: Session, company: Company, actor: User, ip: str) -> None:
@@ -126,7 +126,16 @@ def remove_logo(session: Session, company: Company, actor: User, ip: str) -> Non
         company_id=company.id,
     )
     session.commit()
-    logos.remove(old_path)
+    _discard_logo(session, company, old_path)
+
+
+def _discard_logo(session: Session, company: Company, path: str | None) -> None:
+    """Delete an old logo file, unless an approved invoice still prints it."""
+    used = select(Invoice.id).where(
+        Invoice.company_id == company.id, Invoice.seller["logo_path"].astext == path
+    )
+    if path is not None and not session.scalar(used.limit(1)):
+        logos.remove(path)
 
 
 def _unique_slug(session: Session, name: str) -> str:

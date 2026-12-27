@@ -39,6 +39,7 @@ class Product(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         ForeignKeyConstraint(
             ["company_id", "category_id"], ["categories.company_id", "categories.id"]
         ),
+        UniqueConstraint("company_id", "id"),
         CheckConstraint("kind IN ('product', 'service')", name="kind"),
         CheckConstraint(
             "tax_category IN ('standard', 'reduced', 'zero_rated', 'exempt')", name="tax_category"

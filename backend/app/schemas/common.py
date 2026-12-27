@@ -18,6 +18,13 @@ class FormModel(InputModel):
         return None if isinstance(value, str) and not value.strip() else value
 
 
+def few_lines(value: str | None) -> str | None:
+    """For text printed below a table, where there is room for only so many lines."""
+    if value is not None and len(value.splitlines()) > 12:
+        raise ValueError("Use at most 12 lines.")
+    return value
+
+
 class Page[T](BaseModel):
     items: list[T]
     total: int
