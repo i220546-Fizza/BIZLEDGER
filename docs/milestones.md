@@ -31,7 +31,6 @@ Known limits:
 
 Known limits:
 
-- A customer's payments and ledger appear with Milestone 6.
 - There is no import from Excel or CSV.
 
 ## 4. Invoices and PDFs: complete
@@ -47,8 +46,6 @@ Known limits:
 
 Known limits:
 
-- "Mark as sent" records that you sent an invoice. BizLedger emails it from Milestone 6.
-- Partially paid and Paid appear with payments in Milestone 6.
 - The PDF font covers Latin, Greek and Cyrillic letters. Urdu text does not print yet.
 
 ## 5. Quotations: complete
@@ -60,13 +57,25 @@ Known limits:
 - One-time conversion into an invoice draft that keeps the quotation's number
 - Quotations on the customer page and counts on the dashboard
 
+## 6. Payments, email and reports: complete
+
+- Full and partial payments, one payment for several invoices, money on account
+- Protection against applying too much and against recording a payment twice
+- Payment receipt PDF, voiding with a reason, history on each payment
+- Customer balance and ledger
+- A mailbox for each company, with its password encrypted
+- Emailing invoices, quotations and receipts with the PDF, a delivery log and retries
+- Eleven reports for each company and one that compares companies, as CSV or PDF
+- Recent payments on the dashboard
+
 Known limits:
 
-- Emailing a quotation comes with company email in Milestone 6. Until then,
-  download the PDF and send it yourself.
-- The conversion rate report comes with the other reports in Milestone 6.
+- Email was tested against a test mail server only, not with a real provider.
+- BizLedger knows whether the mail server accepted an email, not whether it was read
+  or bounced later.
+- Refunds are not recorded. A payment can be voided or left on account.
+- The report PDF has the same letters as the invoice PDF, so Urdu does not print yet.
 
 ## Pending
 
-6. Payments, company email, reports, payment figures on the dashboard
 7. Full security review, HTTPS, backups, deployment

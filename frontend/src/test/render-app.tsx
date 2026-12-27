@@ -20,6 +20,10 @@ const ADMIN_PERMISSIONS = [
   'invoices.approve',
   'quotations.view',
   'quotations.manage',
+  'payments.view',
+  'payments.manage',
+  'emails.send',
+  'reports.view',
   'settings.manage',
 ]
 export const EVERFINE = {
@@ -83,13 +87,14 @@ export const EMPTY_DASHBOARD = {
   months: [{ month: '2026-01-01', amount: '0.00' }],
   top_customers: [],
   recent_invoices: [],
+  recent_payments: [],
 }
 
 type Reply = { status: number; body?: unknown }
 type Handler = Reply | ((request: { body: unknown; token: string | null }) => Reply)
 
-export function apiError(status: number, message: string): Reply {
-  return { status, body: { error: { code: 'x', message } } }
+export function apiError(status: number, message: string, code = 'x'): Reply {
+  return { status, body: { error: { code, message } } }
 }
 
 /**

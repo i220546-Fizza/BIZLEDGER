@@ -4,6 +4,7 @@ import { Notice } from '@/components/notice'
 import { Button } from '@/components/ui/button'
 import { can, type CompanySummary } from '@/features/companies/use-companies'
 import { ConfirmDialog } from '@/features/documents/confirm-dialog'
+import { EmailButton } from '@/features/emails/email-button'
 import { errorMessage } from '@/lib/api'
 import { isZero } from '@/lib/money'
 import { CreditDialog } from './credit-dialog'
@@ -37,7 +38,7 @@ const STEPS: Record<string, Step> = {
     label: 'Mark as sent',
     title: 'Mark this invoice as sent?',
     description:
-      'Use this after you have given or emailed the invoice to the customer yourself. BizLedger does not send it yet.',
+      'Use this after you have given the invoice to the customer yourself. An invoice emailed from BizLedger is marked automatically.',
   },
   correct: {
     action: 'correct',
@@ -80,7 +81,8 @@ export function InvoiceActions({
   const mayApprove = can(company, 'invoices.approve')
   const isDraft = invoice.status === 'draft'
   const isPending = invoice.status === 'pending_approval'
-  const isOpen = invoice.is_final && invoice.status !== 'cancelled' && !isZero(invoice.balance)
+  const isIssued = invoice.is_final && invoice.status !== 'cancelled'
+  const isOpen = isIssued && !isZero(invoice.balance)
   const isUntouched = isZero(invoice.amount_credited) && isZero(invoice.amount_paid)
   const isBlocked = invoice.blockers.length > 0
 
@@ -134,7 +136,19 @@ export function InvoiceActions({
           </>
         )}
         {isPending && mayApprove && button(STEPS.sendBack)}
-        {isOpen && !invoice.was_sent && mayCreate && button(STEPS.markSent, true)}
+        {isIssued && can(company, 'emails.send') && (
+          <EmailButton
+            companyId={company.id}
+            document={{ type: 'invoice', id: invoice.id }}
+            main={!invoice.was_sent}
+          />
+        )}
+        {isOpen && can(company, 'payments.manage') && (
+          <Button variant={invoice.was_sent ? 'default' : 'outline'} asChild>
+            <Link to={`/payments/new?invoice=${invoice.id}`}>Record payment</Link>
+          </Button>
+        )}
+        {(isOpen || invoice.status === 'paid') && !invoice.was_sent && mayCreate && button(STEPS.markSent)}
         {mayCreate && (
           <Button
             variant="outline"

@@ -5,6 +5,7 @@ from decimal import Decimal
 from pydantic import BaseModel
 
 from app.schemas.invoice import InvoiceSummary
+from app.schemas.payment import PaymentSummary
 
 
 class MonthSales(BaseModel):
@@ -20,6 +21,11 @@ class CustomerSales(BaseModel):
 
 
 class RecentInvoice(InvoiceSummary):
+    company_id: uuid.UUID
+    company_name: str
+
+
+class RecentPayment(PaymentSummary):
     company_id: uuid.UUID
     company_name: str
 
@@ -55,3 +61,4 @@ class DashboardRead(BaseModel):
     months: list[MonthSales]
     top_customers: list[CustomerSales]
     recent_invoices: list[RecentInvoice]
+    recent_payments: list[RecentPayment]

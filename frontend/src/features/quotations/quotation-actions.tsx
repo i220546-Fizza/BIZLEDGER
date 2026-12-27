@@ -28,7 +28,7 @@ const STEPS: Record<string, Step> = {
     label: 'Issue quotation',
     title: 'Issue this quotation?',
     description:
-      'It gets its number and can no longer be changed. Then give the PDF to the customer yourself: BizLedger does not send it yet.',
+      'It gets its number and can no longer be changed. Then email it to the customer from here, or give them the PDF yourself.',
   },
   reject: {
     action: 'reject',

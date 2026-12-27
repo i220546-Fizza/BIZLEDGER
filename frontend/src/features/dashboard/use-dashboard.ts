@@ -1,6 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { z } from 'zod'
 import { invoiceSummarySchema } from '@/features/invoices/use-invoices'
+import { paymentSummarySchema } from '@/features/payments/use-payments'
 import { api } from '@/lib/api'
 
 const dashboardSchema = z.object({
@@ -30,6 +31,9 @@ const dashboardSchema = z.object({
   ),
   recent_invoices: z.array(
     invoiceSummarySchema.extend({ company_id: z.uuid(), company_name: z.string() }),
+  ),
+  recent_payments: z.array(
+    paymentSummarySchema.extend({ company_id: z.uuid(), company_name: z.string() }),
   ),
 })
 

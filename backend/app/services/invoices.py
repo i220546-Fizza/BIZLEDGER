@@ -32,6 +32,7 @@ from app.services.listing import fetch_page, filter_words
 
 EDITABLE = ("draft",)
 OPEN = ("approved", "sent", "partially_paid")
+BALANCE = Invoice.total - Invoice.amount_credited - Invoice.amount_paid
 
 # --- Reading -----------------------------------------------------------------
 
@@ -41,7 +42,7 @@ def is_overdue(today: date) -> ColumnElement[bool]:
     return and_(
         Invoice.status.in_(OPEN),
         Invoice.due_date < today,
-        Invoice.total > Invoice.amount_credited + Invoice.amount_paid,
+        BALANCE > 0,
     )
 
 
@@ -50,6 +51,14 @@ def display_status(invoice: Invoice) -> str:
     if invoice.status in OPEN and late and invoice.balance > 0:
         return "overdue"
     return invoice.status
+
+
+def settle_status(invoice: Invoice) -> None:
+    """Set the status of an approved invoice from what has been paid and sent."""
+    if invoice.amount_paid > 0:
+        invoice.status = "partially_paid" if invoice.balance > 0 else "paid"
+    else:
+        invoice.status = "sent" if invoice.sent_at else "approved"
 
 
 def search(
@@ -314,9 +323,22 @@ def approve(
 def mark_sent(
     session: Session, company: Company, invoice_id: uuid.UUID, version: int, actor: User, ip: str
 ) -> Invoice:
-    invoice = open_for(session, company, invoice_id, version, ("approved",), "marked as sent")
+    allowed = (*OPEN, "paid")
+    invoice = open_for(session, company, invoice_id, version, allowed, "marked as sent")
+    if invoice.sent_at is not None:
+        raise AppError(409, "wrong_status", "This invoice is already marked as sent.")
+    note_sent(session, company, invoice, actor, ip)
+    session.commit()
+    session.refresh(invoice)
+    return invoice
+
+
+def note_sent(session: Session, company: Company, invoice: Invoice, actor: User, ip: str) -> None:
+    """Does not commit. A paid invoice stays paid."""
     invoice.sent_at = datetime.now(UTC)
-    return _move(session, company, invoice, "sent", "invoice.sent", actor, ip)
+    invoice.version += 1
+    settle_status(invoice)
+    record(session, "invoice.sent", company, invoice, actor, ip)
 
 
 def cancel(

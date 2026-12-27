@@ -95,8 +95,3 @@ describe('system status', () => {
     expect(await screen.findByText(/Check that the backend is running/)).toBeInTheDocument()
   })
 })
-
-it('says plainly that an unbuilt module is not built', async () => {
-  renderApp('/payments')
-  expect(await screen.findByText('Not built yet. Planned for Milestone 6.')).toBeInTheDocument()
-})

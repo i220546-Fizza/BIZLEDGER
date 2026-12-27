@@ -51,7 +51,8 @@ class DocumentSequence(TimestampMixin, Base):
     __tablename__ = "document_sequences"
     __table_args__ = (
         CheckConstraint(
-            "kind IN ('sales_tax', 'non_tax', 'credit_note', 'quotation')", name="kind"
+            "kind IN ('sales_tax', 'non_tax', 'credit_note', 'quotation', 'receipt')",
+            name="kind",
         ),
         CheckConstraint("next_number > 0", name="next_number_positive"),
     )

@@ -7,6 +7,7 @@ import { CompanyRequired } from '@/features/companies/company-required'
 import { can, type CompanySummary } from '@/features/companies/use-companies'
 import { DocumentButtons } from '@/features/documents/document-buttons'
 import { DocumentHistory, PageSection } from '@/features/documents/document-history'
+import { DocumentEmails } from '@/features/emails/email-list'
 import { InvoiceActions } from '@/features/invoices/invoice-actions'
 import { InvoiceContent } from '@/features/invoices/invoice-content'
 import { StatusBadge } from '@/features/invoices/status-badge'
@@ -15,6 +16,7 @@ import {
   useInvoice,
   type Invoice,
 } from '@/features/invoices/use-invoices'
+import { InvoicePayments } from '@/features/payments/payment-lists'
 import { errorMessage } from '@/lib/api'
 import { formatDay } from '@/lib/dates'
 import { formatMoney } from '@/lib/money'
@@ -90,6 +92,12 @@ function InvoiceDetails({ company, invoiceId }: { company: CompanySummary; invoi
             ))}
           </ul>
         </PageSection>
+      )}
+      {invoice.is_final && can(company, 'payments.view') && (
+        <InvoicePayments companyId={company.id} invoiceId={invoice.id} />
+      )}
+      {invoice.is_final && can(company, 'emails.send') && (
+        <DocumentEmails companyId={company.id} documentId={invoice.id} />
       )}
       <DocumentHistory companyId={company.id} resource="invoices" id={invoice.id} />
     </div>

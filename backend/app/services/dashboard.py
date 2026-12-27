@@ -1,68 +1,55 @@
 from datetime import date
 
 from sqlalchemy import Date, cast, func, select
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm import Session, joinedload, selectinload
 
 from app.core.config import get_settings
-from app.models import Company, CreditNote, Customer, Invoice, Quotation
+from app.models import Company, Customer, Invoice, Payment, Quotation
 from app.schemas.dashboard import (
     CustomerSales,
     DashboardRead,
     MonthSales,
     QuotationCounts,
     RecentInvoice,
+    RecentPayment,
 )
+from app.services import payments, sales
 from app.services.amounts import ZERO
-from app.services.invoices import is_overdue, summarise
+from app.services.invoices import BALANCE, is_overdue, summarise
 from app.services.quotations import is_expired
 
 MONTHS = 12
 
 
 def read(
-    session: Session, companies: list[Company], quoting_companies: list[Company]
+    session: Session,
+    companies: list[Company],
+    quoting_companies: list[Company],
+    paying_companies: list[Company],
 ) -> DashboardRead:
-    """Sales over the first companies and quotations over the second.
+    """Sales over the first companies, quotations over the second, payments over the third.
 
     The caller has checked that the user may see each of them.
     """
     ids = [company.id for company in companies]
-    names = {company.id: company.name for company in companies}
+    names = {company.id: company.name for company in [*companies, *paying_companies]}
     today = get_settings().today()
 
-    credited = (
-        select(CreditNote.invoice_id, func.sum(CreditNote.net_total).label("net"))
-        .group_by(CreditNote.invoice_id)
-        .subquery()
-    )
-    counted = (Invoice.company_id.in_(ids), Invoice.finalized_at.is_not(None))
-    counted = (*counted, Invoice.status != "cancelled")
-    # A credit note lowers the month of the invoice it belongs to.
-    sales = func.coalesce(
-        func.sum(Invoice.total - Invoice.tax_total - func.coalesce(credited.c.net, 0)), ZERO
-    )
-
     def from_invoices(*columns):
-        return (
-            select(*columns)
-            .select_from(Invoice)
-            .outerjoin(credited, credited.c.invoice_id == Invoice.id)
-            .where(*counted)
-        )
+        return sales.from_invoices(ids, *columns)
 
-    balance = Invoice.total - Invoice.amount_credited - Invoice.amount_paid
     totals = session.execute(
         from_invoices(
-            sales.label("sales"),
-            func.coalesce(func.sum(balance), ZERO).label("outstanding"),
+            sales.NET.label("sales"),
+            func.coalesce(func.sum(BALANCE), ZERO).label("outstanding"),
             func.count().label("invoices"),
             func.count().filter(Invoice.status == "paid").label("paid"),
             func.count().filter(Invoice.status == "partially_paid").label("partially_paid"),
             func.count()
-            .filter(Invoice.status.in_(("approved", "sent")), balance > 0)
+            .filter(Invoice.status.in_(("approved", "sent")), BALANCE > 0)
             .label("unpaid"),
             func.count()
-            .filter(Invoice.status.in_(("approved", "sent")), balance == 0)
+            .filter(Invoice.status.in_(("approved", "sent")), BALANCE == 0)
             .label("credited"),
             func.count().filter(is_overdue(today)).label("overdue"),
         )
@@ -72,7 +59,7 @@ def read(
     month = cast(func.date_trunc("month", Invoice.issue_date), Date)
     by_month = dict(
         session.execute(
-            from_invoices(month, sales).where(Invoice.issue_date >= first).group_by(month)
+            from_invoices(month, sales.NET).where(Invoice.issue_date >= first).group_by(month)
         )
         .tuples()
         .all()
@@ -81,11 +68,11 @@ def read(
 
     customer = func.coalesce(Customer.business_name, Customer.name)
     top = session.execute(
-        from_invoices(Invoice.company_id, Invoice.customer_id, customer, sales.label("amount"))
+        from_invoices(Invoice.company_id, Invoice.customer_id, customer, sales.NET.label("amount"))
         .join(Customer, Customer.id == Invoice.customer_id)
         .group_by(Invoice.company_id, Invoice.customer_id, customer)
-        .having(sales > 0)
-        .order_by(sales.desc(), customer)
+        .having(sales.NET > 0)
+        .order_by(sales.NET.desc(), customer)
         .limit(5)
     )
     recent = session.scalars(
@@ -93,6 +80,16 @@ def read(
         .where(Invoice.company_id.in_(ids))
         .options(joinedload(Invoice.customer))
         .order_by(Invoice.created_at.desc())
+        .limit(6)
+    )
+    received = session.scalars(
+        select(Payment)
+        .where(
+            Payment.company_id.in_([company.id for company in paying_companies]),
+            Payment.voided_at.is_(None),
+        )
+        .options(selectinload(Payment.allocations))
+        .order_by(Payment.created_at.desc())
         .limit(6)
     )
     return DashboardRead(
@@ -117,6 +114,14 @@ def read(
                 company_name=names[invoice.company_id],
             )
             for invoice in recent
+        ],
+        recent_payments=[
+            RecentPayment(
+                **payments.summarise(payment).model_dump(),
+                company_id=payment.company_id,
+                company_name=names[payment.company_id],
+            )
+            for payment in received
         ],
     )
 

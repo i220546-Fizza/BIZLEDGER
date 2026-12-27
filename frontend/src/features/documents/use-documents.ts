@@ -3,8 +3,8 @@ import { z } from 'zod'
 import { entrySchema } from '@/features/activity/entry'
 import { api } from '@/lib/api'
 
-/** What invoices and quotations have in common. The name is also the path in the API. */
-export type Resource = 'invoices' | 'quotations'
+/** Records with a number, a PDF and a history. The name is also the path in the API. */
+export type Resource = 'invoices' | 'quotations' | 'payments'
 
 export const kindSchema = z.enum(['sales_tax', 'non_tax'])
 const taxCategory = z.enum(['standard', 'reduced', 'zero_rated', 'exempt'])
@@ -83,14 +83,23 @@ export function useDocumentHistory(companyId: string, resource: Resource, id: st
   })
 }
 
-/** Call after a change. Invoices and quotations can change each other's status. */
+const AFFECTED = [
+  'invoices',
+  'quotations',
+  'payments',
+  'balance',
+  'report',
+  'dashboard',
+  'activity',
+  'numbering',
+]
+
+/** Call after a change. These records can change each other's status and balance. */
 export function useRefreshDocuments(companyId: string, resource: Resource) {
   const queryClient = useQueryClient()
   return (saved?: { id: string }) => {
     // Straight into the cache, so that a form opened next starts from this version.
     if (saved) queryClient.setQueryData([resource, companyId, saved.id], saved)
-    for (const key of ['invoices', 'quotations', 'dashboard', 'activity', 'numbering']) {
-      void queryClient.invalidateQueries({ queryKey: [key] })
-    }
+    for (const key of AFFECTED) void queryClient.invalidateQueries({ queryKey: [key] })
   }
 }

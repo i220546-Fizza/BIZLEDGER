@@ -28,7 +28,7 @@ COMPANY_ROUTES = [route for route in ROUTES if "{company_id}" in route[1]]
 
 def fill(path: str, company_id) -> str:
     path = path.replace("{company_id}", str(company_id))
-    path = path.replace("{kind}", "sales_tax")
+    path = path.replace("{kind}", "sales_tax").replace("{report_name}", "daily-sales")
     for name in (
         "{employee_id}",
         "{user_id}",
@@ -38,6 +38,8 @@ def fill(path: str, company_id) -> str:
         "{invoice_id}",
         "{credit_note_id}",
         "{quotation_id}",
+        "{payment_id}",
+        "{email_id}",
         "{tax_rate_id}",
     ):
         path = path.replace(name, str(uuid.uuid4()))
@@ -62,7 +64,34 @@ def body_for(method: str, path: str) -> dict:
     credit = reason | {"items": [{"invoice_item_id": str(uuid.uuid4()), "quantity": "1"}]}
     quote = f"{company}/quotations/{{quotation_id}}"
     quoted = content | {"valid_until": "2026-02-01"}
+    receipt = f"{company}/payments/{{payment_id}}"
+    unknown = str(uuid.uuid4())
     bodies = {
+        ("post", f"{company}/payments"): {
+            "request_id": unknown,
+            "customer_id": unknown,
+            "paid_on": "2026-01-01",
+            "method": "cash",
+            "amount": "1",
+            "allocations": [],
+        },
+        ("put", f"{receipt}/allocations"): {"version": 1, "allocations": []},
+        ("post", f"{receipt}/void"): reason,
+        ("post", f"{company}/emails"): {
+            "request_id": unknown,
+            "document_type": "invoice",
+            "document_id": unknown,
+            "to": ["buyer@example.com"],
+            "subject": "X",
+            "message": "X",
+        },
+        ("put", f"{company}/settings/email"): {
+            "host": "smtp.example.com",
+            "port": 587,
+            "security": "starttls",
+            "from_name": "X",
+            "from_address": "x@example.com",
+        },
         ("post", f"{company}/quotations"): quoted,
         ("post", f"{company}/quotations/calculate"): amounts,
         ("put", quote): quoted | {"version": 1},
@@ -123,7 +152,7 @@ def body_for(method: str, path: str) -> dict:
 
 
 def test_there_are_company_routes_to_check():
-    assert len(COMPANY_ROUTES) >= 56
+    assert len(COMPANY_ROUTES) >= 74
 
 
 @pytest.mark.parametrize(("method", "path"), sorted(set(ROUTES) - PUBLIC))
@@ -283,6 +312,30 @@ def test_invoices_of_another_company_are_not_found(world):
     quoted = content | {"issue_date": today, "valid_until": today}
     quotation = post(f"{theirs}/quotations", owner, quoted)
 
+    received = {
+        "request_id": str(uuid.uuid4()),
+        "customer_id": customer["id"],
+        "paid_on": today,
+        "method": "cash",
+        "amount": "1",
+        "allocations": [],
+    }
+    payment = post(f"{theirs}/payments", owner, received)
+    world.client.put(
+        f"{theirs}/settings/email",
+        headers=owner,
+        json=body_for("put", "/api/v1/companies/{company_id}/settings/email")["json"],
+    )
+    email = {
+        "request_id": str(uuid.uuid4()),
+        "document_type": "receipt",
+        "document_id": payment["id"],
+        "to": ["buyer@example.com"],
+        "subject": "Theirs",
+        "message": "Theirs",
+    }
+    sent = post(f"{theirs}/emails", owner, email, 202)
+
     # Every document route, with real ids from the other company.
     ids = {
         "{company_id}": str(world.everfine.id),
@@ -290,6 +343,9 @@ def test_invoices_of_another_company_are_not_found(world):
         "{credit_note_id}": final["credit_notes"][0]["id"],
         "{tax_rate_id}": rate["id"],
         "{quotation_id}": quotation["id"],
+        "{payment_id}": payment["id"],
+        "{customer_id}": customer["id"],
+        "{email_id}": sent["id"],
     }
     checked = 0
     for method, path in COMPANY_ROUTES:
@@ -303,7 +359,7 @@ def test_invoices_of_another_company_are_not_found(world):
             response = world.client.request(method, url, headers=headers, **body)
             assert response.status_code == 404, (method, path, response.text)
             checked += 1
-    assert checked >= 24
+    assert checked >= 32
 
     # Nor can their customer or product be used on one of our invoices.
     post(f"{ours}/invoices", headers, content, 404)
@@ -311,12 +367,32 @@ def test_invoices_of_another_company_are_not_found(world):
     items = [content["items"][0] | {"product_id": product["id"]}]
     post(f"{ours}/invoices", headers, content | {"customer_id": mine["id"], "items": items}, 404)
 
-    for path in ("invoices", "quotations"):
+    # Nor can a payment of ours settle their invoice, or our mailbox send their receipt.
+    post(f"{ours}/payments", headers, received, 404)
+    applied = [{"invoice_id": final["id"], "amount": "1"}]
+    post(
+        f"{ours}/payments",
+        headers,
+        received | {"customer_id": mine["id"], "allocations": applied},
+        404,
+    )
+    post(f"{ours}/emails", headers, email, 404)
+    foreign = {"document_type": "receipt", "document_id": payment["id"]}
+    draft_url = f"{ours}/emails/draft"
+    assert world.client.get(draft_url, headers=headers, params=foreign).status_code == 404
+
+    for path in ("invoices", "quotations", "payments", "emails"):
         assert world.client.get(f"{ours}/{path}", headers=headers).json()["total"] == 0
     assert world.client.get(f"{ours}/settings/tax-rates", headers=headers).json() == []
     figures = world.client.get("/api/v1/dashboard", headers=headers).json()
     assert (figures["invoices"], figures["recent_invoices"]) == (0, [])
     assert figures["quotations"]["issued"] == 0
+    assert figures["recent_payments"] == []
+    for name in ("daily-sales", "receivables", "payments", "tax", "quotation-conversion"):
+        report = world.client.get(f"{ours}/reports/{name}", headers=headers)
+        assert (report.status_code, report.json()["rows"]) == (200, []), name
+    combined = world.client.get("/api/v1/reports/company-sales", headers=headers).json()
+    assert len(combined["rows"]) == 1
     params = {"company_id": str(world.hashir.id)}
     response = world.client.get("/api/v1/dashboard", headers=headers, params=params)
     assert response.status_code == 404

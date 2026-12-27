@@ -23,3 +23,7 @@ class Perm(StrEnum):
     SETTINGS_MANAGE = "settings.manage"
     QUOTATIONS_VIEW = "quotations.view"
     QUOTATIONS_MANAGE = "quotations.manage"
+    PAYMENTS_VIEW = "payments.view"
+    PAYMENTS_MANAGE = "payments.manage"
+    EMAILS_SEND = "emails.send"
+    REPORTS_VIEW = "reports.view"

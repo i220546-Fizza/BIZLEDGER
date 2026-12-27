@@ -3,10 +3,11 @@
 Invoicing, quotations and business records for more than one company, starting
 with Everfine Printers and Hashir Associates.
 
-**Status: Milestones 1 to 5 are complete:** sign-in, company profiles, employees
+**Status: Milestones 1 to 6 are complete:** sign-in, company profiles, employees
 and permissions, customers, products, invoices with approval, credit notes and
-PDFs, and quotations that become invoices. Payments, sending email to customers
-and reports are not built yet. See [docs/milestones.md](docs/milestones.md).
+PDFs, quotations that become invoices, payments with receipts, emailing documents
+to customers, and reports. The full security review, HTTPS, backups and deployment
+are still to come. See [docs/milestones.md](docs/milestones.md).
 
 > Docker Compose opens BizLedger on this computer only (`127.0.0.1`). Putting it
 > on a network or the internet needs HTTPS and `ENVIRONMENT=production`, which
@@ -21,7 +22,7 @@ Open PowerShell in the `BizLedger` folder.
 
 ```powershell
 $id = { [guid]::NewGuid().ToString('N') }
-(Get-Content .env.example) -replace '^POSTGRES_PASSWORD=.*', "POSTGRES_PASSWORD=$(& $id)" -replace '^JWT_SECRET=.*', "JWT_SECRET=$(& $id)$(& $id)" | Set-Content .env -Encoding ascii
+(Get-Content .env.example) -replace '^POSTGRES_PASSWORD=.*', "POSTGRES_PASSWORD=$(& $id)" -replace '^JWT_SECRET=.*', "JWT_SECRET=$(& $id)$(& $id)" -replace '^ENCRYPTION_KEY=.*', "ENCRYPTION_KEY=$(& $id)$(& $id)" | Set-Content .env -Encoding ascii
 ```
 
 Do not run this again later: PostgreSQL keeps the first password it was given.
@@ -34,7 +35,7 @@ docker compose up --build -d --wait
 ```
 
 This starts PostgreSQL, applies the migrations, adds the two companies, and
-starts the API and the web app.
+starts the API, the web app and the worker that sends email.
 
 **3. Create your account (first time only)**
 
@@ -76,11 +77,13 @@ cd BizLedger
 docker compose down
 cd ..
 Rename-Item BizLedger BizLedger-old
-Expand-Archive .\BizLedger-milestone-5.zip -DestinationPath .
+Expand-Archive .\BizLedger-milestone-6.zip -DestinationPath .
 Copy-Item BizLedger-old\.env BizLedger\.env
 Copy-Item BizLedger-old\storage\* BizLedger\storage -Recurse -Force
 cd BizLedger
-if (-not (Select-String -Path .env -Pattern '^JWT_SECRET=.' -Quiet)) { Add-Content .env "JWT_SECRET=$([guid]::NewGuid().ToString('N'))$([guid]::NewGuid().ToString('N'))" -Encoding ascii }
+foreach ($name in 'JWT_SECRET', 'ENCRYPTION_KEY') {
+  if (-not (Select-String -Path .env -Pattern "^$name=." -Quiet)) { Add-Content .env "$name=$([guid]::NewGuid().ToString('N'))$([guid]::NewGuid().ToString('N'))" -Encoding ascii }
+}
 docker compose up --build -d --wait
 ```
 
@@ -108,6 +111,18 @@ A quotation gets its number when you issue it. Record the customer's answer, and
 convert an accepted quotation into an invoice draft with one button. See
 [docs/quotations.md](docs/quotations.md).
 
+## Payments, email and reports
+
+- **Record payment** on an invoice, a customer or the Payments page. One payment can
+  settle several invoices, and what is left over stays on the customer's account.
+  See [docs/payments.md](docs/payments.md).
+- **Email to customer** on an approved invoice, an issued quotation or a payment
+  attaches the PDF. First choose the company and fill in **Settings, Email** with
+  the details from your email provider, then use "Send a test to my address".
+  Each company has its own mailbox. See [docs/email.md](docs/email.md).
+- **Reports** shows sales, tax, receivables, payments and quotation figures for the
+  dates you choose, and saves them as CSV or PDF. See [docs/reports.md](docs/reports.md).
+
 ## People and passwords
 
 - **Add an employee:** choose a company at the top, then Employees, Add employee.
@@ -119,8 +134,9 @@ convert an accepted quotation into an invoice draft with one button. See
   password?" themselves.
 - **Locked out of the super admin account:** run
   `docker compose exec backend python -m app.cli password-link`.
-- **Turn email on:** fill in the `SMTP_` lines in `.env`, then run
-  `docker compose up -d --wait`.
+- **Turn password emails on:** fill in the `SMTP_` lines in `.env`, then run
+  `docker compose up -d --wait`. This mailbox is only for password links. Customers
+  get email from each company's own mailbox in Settings.
 
 What each role can do is in [docs/access-control.md](docs/access-control.md).
 
@@ -130,7 +146,7 @@ This runs only PostgreSQL in Docker. You also need Python 3.13 (3.12 also works)
 and Node.js 24 LTS (22.12 or later also works). Create `.env` first (step 1 above).
 
 ```powershell
-docker compose stop frontend backend
+docker compose stop frontend backend worker
 docker compose up -d --wait db
 ```
 
@@ -151,6 +167,13 @@ Frontend, in a second window:
 cd frontend
 npm.cmd ci
 npm.cmd run dev
+```
+
+Email worker, in a third window. Without it, emails to customers stay waiting:
+
+```powershell
+cd backend
+.\.venv\Scripts\python.exe -m app.worker
 ```
 
 `npm.cmd` avoids the "running scripts is disabled" error that plain `npm` can
@@ -181,6 +204,8 @@ npm.cmd run build
 | `Set POSTGRES_PASSWORD in .env` or `Set JWT_SECRET in .env` | Do step 1, or the upgrade steps if you already have a `.env`. |
 | `port is already allocated` | Change `POSTGRES_PORT`, `BACKEND_PORT` or `FRONTEND_PORT` in `.env`. |
 | `password authentication failed` | `.env` no longer has the password the database was created with. Put it back. |
+| An email stays "Waiting" | `docker compose ps` should list `worker`. Then `docker compose logs worker`. |
+| `The server has no ENCRYPTION_KEY yet` | Do the `foreach` lines of the upgrade steps, then `docker compose up -d --wait`. |
 | Anything else | `docker compose ps`, then `docker compose logs backend migrate` |
 
 ## Layout
@@ -188,9 +213,10 @@ npm.cmd run build
 ```
 backend/    FastAPI application, Alembic migrations, tests
 frontend/   React application
-docs/       Architecture, access control, invoices, quotations, milestones
+docs/       Architecture, access control, milestones, and how each part works
 storage/    Uploaded logos (not committed). Back it up with the database.
 ```
 
 More detail: [architecture](docs/architecture.md), [access control](docs/access-control.md),
-[invoices](docs/invoices.md) and [quotations](docs/quotations.md).
+[invoices](docs/invoices.md), [quotations](docs/quotations.md), [payments](docs/payments.md),
+[email](docs/email.md) and [reports](docs/reports.md).

@@ -8,12 +8,23 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.errors import AppError
-from app.models import Company, Customer, Invoice, InvoiceItem, Product, Quotation, QuotationItem
+from app.models import (
+    Company,
+    Customer,
+    Invoice,
+    InvoiceItem,
+    Payment,
+    Product,
+    Quotation,
+    QuotationItem,
+)
 from app.schemas.document import CalculationRead, DocumentAmounts
 from app.services import doc_settings
 from app.services.amounts import LineAmounts, add_up, calculate_line
 
 type Document = Invoice | Quotation
+# Everything that keeps copies of the seller, buyer and design it was printed with.
+type Printed = Document | Payment
 
 SELLER_FIELDS = (
     "name",
@@ -31,7 +42,7 @@ SELLER_FIELDS = (
 # --- Printed copies ----------------------------------------------------------
 
 
-def buyer_of(document: Document) -> dict[str, str | None]:
+def buyer_of(document: Printed) -> dict[str, str | None]:
     """The buyer as printed: the issued copy, or the customer's current details."""
     if document.buyer is not None:
         return document.buyer
@@ -44,16 +55,16 @@ def buyer_of(document: Document) -> dict[str, str | None]:
     }
 
 
-def seller_of(document: Document, company: Company) -> dict[str, str | None]:
+def seller_of(document: Printed, company: Company) -> dict[str, str | None]:
     return document.seller or {field: getattr(company, field) for field in SELLER_FIELDS}
 
 
-def design_of(session: Session, document: Document, company: Company) -> dict:
+def design_of(session: Session, document: Printed, company: Company) -> dict:
     fields = {"accent_color", "show_side_strip", "show_amount_in_words", "invoice_note"}
     return document.design or doc_settings.read(session, company).model_dump(include=fields)
 
 
-def freeze(session: Session, company: Company, document: Document) -> None:
+def freeze(session: Session, company: Company, document: Printed) -> None:
     """Store copies of everything printed that lives outside the document."""
     document.seller = seller_of(document, company)
     document.buyer = buyer_of(document)

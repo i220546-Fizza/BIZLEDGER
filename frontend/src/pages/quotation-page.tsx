@@ -8,6 +8,8 @@ import { can, type CompanySummary } from '@/features/companies/use-companies'
 import { DocumentButtons } from '@/features/documents/document-buttons'
 import { DocumentHistory, PageSection } from '@/features/documents/document-history'
 import { DocumentView } from '@/features/documents/document-view'
+import { EmailButton } from '@/features/emails/email-button'
+import { DocumentEmails } from '@/features/emails/email-list'
 import { QuotationActions } from '@/features/quotations/quotation-actions'
 import { QuotationBadge } from '@/features/quotations/quotation-badge'
 import { useQuotation, type Quotation } from '@/features/quotations/use-quotations'
@@ -60,7 +62,12 @@ function QuotationDetails({
       />
       <div className="mb-6 flex flex-wrap items-center gap-x-6 gap-y-3">
         <QuotationBadge status={quotation.status} />
-        <QuotationActions company={company} quotation={quotation} />
+        <div className="flex flex-wrap gap-2">
+          {quotation.is_final && can(company, 'emails.send') && (
+            <EmailButton companyId={company.id} document={{ type: 'quotation', id: quotation.id }} />
+          )}
+          <QuotationActions company={company} quotation={quotation} />
+        </div>
       </div>
       <Messages company={company} quotation={quotation} />
       <DocumentView
@@ -76,6 +83,9 @@ function QuotationDetails({
         <PageSection title="Terms and conditions">
           <p className="text-sm whitespace-pre-line">{quotation.terms}</p>
         </PageSection>
+      )}
+      {quotation.is_final && can(company, 'emails.send') && (
+        <DocumentEmails companyId={company.id} documentId={quotation.id} />
       )}
       <DocumentHistory companyId={company.id} resource="quotations" id={quotation.id} />
     </div>

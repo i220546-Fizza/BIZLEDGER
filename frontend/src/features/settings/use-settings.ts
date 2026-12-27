@@ -20,7 +20,7 @@ const taxRateSchema = z.object({
   effective_from: z.string(),
 })
 const sequenceSchema = z.object({
-  kind: z.enum(['sales_tax', 'non_tax', 'credit_note', 'quotation']),
+  kind: z.enum(['sales_tax', 'non_tax', 'credit_note', 'quotation', 'receipt']),
   prefix: z.string(),
   next_number: z.number(),
 })

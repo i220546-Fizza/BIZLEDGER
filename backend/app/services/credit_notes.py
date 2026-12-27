@@ -113,6 +113,7 @@ def _issue(
     note.number = doc_settings.take_number(session, company.id, "credit_note")
     session.add(note)
     invoice.amount_credited += note.total
+    invoices.settle_status(invoice)
     invoice.version += 1
     invoices.record(
         session,

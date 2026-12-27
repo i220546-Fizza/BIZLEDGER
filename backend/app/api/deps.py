@@ -100,3 +100,7 @@ CanApproveInvoices = Annotated[CompanyAccess, Depends(requires(Perm.INVOICES_APP
 CanManageSettings = Annotated[CompanyAccess, Depends(requires(Perm.SETTINGS_MANAGE))]
 CanViewQuotations = Annotated[CompanyAccess, Depends(requires(Perm.QUOTATIONS_VIEW))]
 CanManageQuotations = Annotated[CompanyAccess, Depends(requires(Perm.QUOTATIONS_MANAGE))]
+CanViewPayments = Annotated[CompanyAccess, Depends(requires(Perm.PAYMENTS_VIEW))]
+CanManagePayments = Annotated[CompanyAccess, Depends(requires(Perm.PAYMENTS_MANAGE))]
+CanSendEmails = Annotated[CompanyAccess, Depends(requires(Perm.EMAILS_SEND))]
+CanViewReports = Annotated[CompanyAccess, Depends(requires(Perm.REPORTS_VIEW))]

@@ -69,7 +69,11 @@ class Office:
         return PdfReader(io.BytesIO(response.content))
 
     def pdf_text(self, path) -> str:
-        return "\n".join(page.extract_text() for page in self.pdf(path).pages)
+        return self.pdf_text_at(f"{path}/pdf")
+
+    def pdf_text_at(self, path) -> str:
+        pages = PdfReader(io.BytesIO(self.request("GET", path).content)).pages
+        return "\n".join(page.extract_text() for page in pages)
 
 
 def error(body) -> str:

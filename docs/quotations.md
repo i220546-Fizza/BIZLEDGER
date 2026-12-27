@@ -13,7 +13,7 @@ Draft -> Sent -> Accepted -> Converted to invoice
 
 - **Issue quotation** gives the draft its number (QT-1, or your own prefix) and
   locks it, in the application and in the database. The status becomes Sent.
-  BizLedger does not email it yet, so give the PDF to the customer yourself.
+  Then email it to the customer, or give them the PDF yourself.
 - **Accepted** records the date the customer agreed and their PO number, if any.
   You can enter it late, but the date cannot be after the valid-until date.
 - **Rejected** records the reason.

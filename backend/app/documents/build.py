@@ -1,4 +1,4 @@
-"""Turns invoices, credit notes and quotations into printable documents."""
+"""Turns invoices, credit notes, quotations and payments into printable documents."""
 
 from datetime import date
 from decimal import Decimal
@@ -7,8 +7,8 @@ from sqlalchemy.orm import Session
 
 from app.documents.layout import Column, Document, render
 from app.documents.words import amount_in_words
-from app.models import Company, CreditNote, Invoice, Quotation
-from app.services import documents, logos
+from app.models import Company, CreditNote, Invoice, Payment, Quotation
+from app.services import documents, logos, payments
 
 TAX_COLUMNS = [
     Column("Qty.", 0.095, "center"),
@@ -23,6 +23,13 @@ PLAIN_COLUMNS = [
     Column("Description of Goods", 0.525, "left"),
     Column("Price", 0.17),
     Column("Amount", 0.21),
+]
+
+RECEIPT_COLUMNS = [
+    Column("Invoice", 0.4, "left"),
+    Column("Invoice Date", 0.2),
+    Column("Invoice Total", 0.2),
+    Column("Paid Now", 0.2),
 ]
 
 
@@ -113,6 +120,48 @@ def quotation_pdf(session: Session, company: Company, quotation: Quotation) -> b
     )
 
 
+def receipt_pdf(payment: Payment) -> bytes:
+    """A receipt is always printed from the copies made when it was recorded."""
+    rows = [
+        [
+            row.invoice.number,
+            _date(row.invoice.issue_date),
+            _money(row.invoice.total),
+            _money(row.amount),
+        ]
+        for row in payment.allocations
+    ]
+    if payment.unapplied:
+        rows.append(["Kept on account", "", "", _money(payment.unapplied)])
+    left = [
+        ("Receipt No.", payment.number),
+        ("Date :", _date(payment.paid_on)),
+        ("Method :", payments.METHOD_NAMES[payment.method]),
+    ]
+    if payment.reference:
+        left.append(("Reference :", payment.reference))
+    buyer, seller, design = payment.buyer, payment.seller, payment.design
+    left.append(("Customer :", buyer["name"] or ""))
+    if buyer["address"]:
+        left.append(("Address :", buyer["address"]))
+    footnotes = [payment.notes] if payment.notes else []
+    if design["show_amount_in_words"]:
+        footnotes.insert(0, amount_in_words(payment.amount))
+    return _draw(
+        seller,
+        design,
+        title="PAYMENT RECEIPT",
+        left=left,
+        right=[("N.T.N. No.", seller["ntn"] or "")],
+        columns=RECEIPT_COLUMNS,
+        rows=rows,
+        totals=[_money(payment.amount)],
+        total_label="AMOUNT RECEIVED",
+        footnotes=footnotes,
+        watermark="VOID" if payment.voided_at else None,
+    )
+
+
 def _rows(document: documents.Document) -> list[list[str]]:
     rows = []
     for item in document.items:
@@ -178,24 +227,33 @@ def _render(
     if design["show_amount_in_words"]:
         footnotes = [amount_in_words(total), *footnotes]
 
+    return _draw(
+        seller,
+        design,
+        title=title,
+        left=left,
+        right=right,
+        columns=TAX_COLUMNS if is_taxed else PLAIN_COLUMNS,
+        rows=rows,
+        totals=totals,
+        total_label="TOTAL AMOUNT",
+        footnotes=footnotes,
+        watermark=watermark,
+    )
+
+
+def _draw(seller: dict, design: dict, **content) -> bytes:
+    """Add the company's own heading, colours and address."""
     return render(
         Document(
-            title=title,
             seller_name=seller["name"] or "",
             logo=logos.find(seller["logo_path"]),
             accent=design["accent_color"],
             side_strip=design["show_side_strip"],
-            left=left,
-            right=right,
-            columns=TAX_COLUMNS if is_taxed else PLAIN_COLUMNS,
-            rows=rows,
-            totals=totals,
-            total_label="TOTAL AMOUNT",
-            footnotes=footnotes,
             address=seller["address"] or "",
             phones=[part.strip() for part in (seller["phone"] or "").split(",") if part.strip()],
             email=seller["email"] or "",
-            watermark=watermark,
+            **content,
         )
     )
 

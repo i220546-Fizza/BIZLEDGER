@@ -30,4 +30,9 @@ def read_dashboard(
     companies = companies_with(Perm.INVOICES_VIEW)
     if company_id is not None and not companies:
         raise AppError(404, "not_found", "Company not found.")
-    return dashboard.read(session, companies, companies_with(Perm.QUOTATIONS_VIEW))
+    return dashboard.read(
+        session,
+        companies,
+        companies_with(Perm.QUOTATIONS_VIEW),
+        companies_with(Perm.PAYMENTS_VIEW),
+    )

@@ -12,12 +12,6 @@ import { KINDS, STATUSES, useInvoices } from '@/features/invoices/use-invoices'
 import { Pagination } from '@/features/records/list-controls'
 import { errorMessage } from '@/lib/api'
 
-// Payments arrive with a later milestone, so no invoice can have these yet.
-const UNUSED = ['partially_paid', 'paid']
-const SHOWN_STATUSES = Object.fromEntries(
-  Object.entries(STATUSES).filter(([value]) => !UNUSED.includes(value)),
-)
-
 export function InvoicesPage() {
   return (
     <CompanyRequired title="Invoices" permission="invoices.view">
@@ -46,7 +40,7 @@ function InvoiceList({ company }: { company: CompanySummary }) {
       />
       <DocumentFilters
         filters={filters}
-        statuses={SHOWN_STATUSES}
+        statuses={STATUSES}
         kinds={KINDS}
         onChange={setFilter}
       />

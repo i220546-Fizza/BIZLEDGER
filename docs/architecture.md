@@ -3,7 +3,7 @@
 ## Overview
 
 ```
-Browser -> web app (React) -> /api/v1 (FastAPI) -> PostgreSQL
+Browser -> web app (React) -> /api/v1 (FastAPI) -> PostgreSQL <- email worker -> mail server
 ```
 
 The browser always calls `/api` on its own origin. Vite proxies it in
@@ -18,14 +18,14 @@ call the same `/api/v1` later.
 | `app/services` | Business rules and queries |
 | `app/models` | SQLAlchemy tables |
 | `app/schemas` | Pydantic request and response shapes |
-| `app/documents` | PDF: `build` decides the content, `layout` draws it |
+| `app/documents` | PDF: `build` decides the content, `layout` draws it. `report` writes CSV and PDF |
 | `app/core` | Settings and error handling |
 | `app/db` | Engine, sessions, migrations helper, seed |
 
 - Every error has the shape `{"error": {code, message, request_id}}`. The
   request id is also in the `X-Request-ID` header and the server log.
 - Database access is synchronous. FastAPI runs these endpoints in a thread pool,
-  and the same services can later run in Celery workers and PDF jobs.
+  and the email worker (`python -m app.worker`) uses the same services.
 - Table changes go through Alembic. A test fails if a model changes without a
   migration. Create one with
   `.\.venv\Scripts\python.exe -m alembic revision --autogenerate -m "what changed"`
@@ -54,7 +54,7 @@ against a Zod schema before use. Design tokens are CSS variables in
 | Rate limits are counted in PostgreSQL | Shared by every API process without adding Redis yet |
 | Logos are re-encoded as PNG in `storage/` | An upload can never be served as anything but an image |
 | Database host port is 5433 | Avoids another PostgreSQL on 5432 |
-| Redis and Celery are not installed yet | Each is added by the milestone that first uses it |
+| Background jobs use a PostgreSQL table and one small worker, not Redis and Celery | Email is the only job. This way an email is saved in the same transaction as its log, and there is no extra service to run and back up. Celery can call the same services if heavier jobs come |
 | Customers and products are deactivated, never deleted | Invoices and quotations will refer to them |
 | Money is `NUMERIC(14,2)` and travels as text in JSON | Floats cannot hold every amount exactly |
 | A product has a tax category (standard, reduced, zero-rated, exempt), not a rate | Rates are set per company and date, never hardcoded |
@@ -64,5 +64,5 @@ against a Zod schema before use. Design tokens are CSS variables in
 | PDFs are drawn on request, not stored | The approved invoice holds copies of everything printed, so the content cannot change |
 | `BUSINESS_TIMEZONE` (Asia/Karachi) decides what "today" is | Servers run in UTC, which would date late-evening documents wrongly |
 
-Invoice rules and their assumptions are in [invoices.md](invoices.md), and those of
-quotations in [quotations.md](quotations.md).
+Rules and their assumptions: [invoices](invoices.md), [quotations](quotations.md),
+[payments](payments.md), [email](email.md) and [reports](reports.md).

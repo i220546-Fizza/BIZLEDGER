@@ -8,35 +8,25 @@ import { CompanyPage } from '@/pages/company-page'
 import { CustomerPage } from '@/pages/customer-page'
 import { CustomersPage } from '@/pages/customers-page'
 import { DashboardPage } from '@/pages/dashboard-page'
+import { EmailsPage } from '@/pages/emails-page'
 import { EmployeesPage } from '@/pages/employees-page'
 import { ForgotPasswordPage } from '@/pages/forgot-password-page'
 import { InvoiceEditPage } from '@/pages/invoice-edit-page'
 import { InvoicePage } from '@/pages/invoice-page'
 import { InvoicesPage } from '@/pages/invoices-page'
+import { LedgerPage } from '@/pages/ledger-page'
 import { LoginPage } from '@/pages/login-page'
 import { NotFoundPage } from '@/pages/not-found-page'
-import { PlannedPage } from '@/pages/planned-page'
+import { PaymentNewPage } from '@/pages/payment-new-page'
+import { PaymentPage } from '@/pages/payment-page'
+import { PaymentsPage } from '@/pages/payments-page'
 import { ProductsPage } from '@/pages/products-page'
 import { QuotationEditPage } from '@/pages/quotation-edit-page'
 import { QuotationPage } from '@/pages/quotation-page'
 import { QuotationsPage } from '@/pages/quotations-page'
+import { ReportsPage } from '@/pages/reports-page'
 import { SetPasswordPage } from '@/pages/set-password-page'
 import { SettingsPage } from '@/pages/settings-page'
-
-const PLANNED = [
-  {
-    path: 'payments',
-    title: 'Payments',
-    milestone: 6,
-    scope: 'Full and partial payments, receipts and outstanding balances.',
-  },
-  {
-    path: 'reports',
-    title: 'Reports',
-    milestone: 6,
-    scope: 'Sales, tax, receivables and quotation reports with CSV and PDF export.',
-  },
-]
 
 export function App() {
   return (
@@ -63,16 +53,19 @@ export function App() {
           <Route path="quotations/new" element={<QuotationEditPage />} />
           <Route path="quotations/:quotationId" element={<QuotationPage />} />
           <Route path="quotations/:quotationId/edit" element={<QuotationEditPage />} />
+          <Route path="payments" element={<PaymentsPage />} />
+          <Route path="payments/new" element={<PaymentNewPage />} />
+          <Route path="payments/:paymentId" element={<PaymentPage />} />
+          <Route path="emails" element={<EmailsPage />} />
           <Route path="customers" element={<CustomersPage />} />
           <Route path="customers/new" element={<CustomerPage />} />
           <Route path="customers/:customerId" element={<CustomerPage />} />
+          <Route path="customers/:customerId/ledger" element={<LedgerPage />} />
           <Route path="products" element={<ProductsPage />} />
+          <Route path="reports" element={<ReportsPage />} />
           <Route path="employees" element={<EmployeesPage />} />
           <Route path="settings" element={<SettingsPage />} />
           <Route path="account" element={<AccountPage />} />
-          {PLANNED.map(({ path, ...page }) => (
-            <Route key={path} path={path} element={<PlannedPage {...page} />} />
-          ))}
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Route>

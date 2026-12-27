@@ -34,6 +34,10 @@ class Settings(BaseSettings):
     access_token_minutes: int = Field(default=15, ge=1, le=60)
     session_days: int = Field(default=7, ge=1, le=30)
 
+    # Encrypts the passwords of company mailboxes. Blank means they cannot be saved.
+    # Changing it makes saved ones unreadable, and they must be entered again.
+    encryption_key: SecretStr = SecretStr("")
+
     # Where the web app is opened. Used to build links in emails.
     app_url: str = ""
     frontend_port: int = 5173
@@ -50,6 +54,13 @@ class Settings(BaseSettings):
     smtp_username: str = ""
     smtp_password: SecretStr = SecretStr("")
     smtp_from: str = ""
+
+    @field_validator("encryption_key")
+    @classmethod
+    def _key_is_long(cls, value: SecretStr) -> SecretStr:
+        if 0 < len(value.get_secret_value()) < 32:
+            raise ValueError("ENCRYPTION_KEY needs at least 32 characters")
+        return value
 
     @model_validator(mode="after")
     def _email_needs_a_sender(self) -> "Settings":

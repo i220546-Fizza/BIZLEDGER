@@ -14,12 +14,20 @@ export function InvoiceContent({ invoice }: { invoice: Invoice }) {
         ['Payment terms', invoice.payment_terms],
       ]}
       footer={
-        !isZero(invoice.amount_credited) && (
+        !(isZero(invoice.amount_credited) && isZero(invoice.amount_paid)) && (
           <dl className="mt-1.5 ml-auto w-full max-w-xs space-y-1.5 text-sm tabular-nums">
-            <div className="flex justify-between">
-              <dt className="text-muted-foreground">Credited</dt>
-              <dd>−{formatMoney(invoice.amount_credited)}</dd>
-            </div>
+            {[
+              ['Credited', invoice.amount_credited],
+              ['Paid', invoice.amount_paid],
+            ].map(
+              ([label, amount]) =>
+                !isZero(amount) && (
+                  <div key={label} className="flex justify-between">
+                    <dt className="text-muted-foreground">{label}</dt>
+                    <dd>−{formatMoney(amount)}</dd>
+                  </div>
+                ),
+            )}
             <div className="flex justify-between font-semibold">
               <dt>Balance</dt>
               <dd>{formatMoney(invoice.balance)}</dd>

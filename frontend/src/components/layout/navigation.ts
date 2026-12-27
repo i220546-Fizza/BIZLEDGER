@@ -3,6 +3,7 @@ import {
   Building2Icon,
   FileTextIcon,
   LayoutDashboardIcon,
+  MailIcon,
   PackageIcon,
   ReceiptTextIcon,
   SettingsIcon,
@@ -27,6 +28,7 @@ export const navigation: { heading?: string; items: NavigationItem[] }[] = [
       { label: 'Invoices', path: '/invoices', icon: ReceiptTextIcon },
       { label: 'Quotations', path: '/quotations', icon: FileTextIcon },
       { label: 'Payments', path: '/payments', icon: WalletIcon },
+      { label: 'Emails', path: '/emails', icon: MailIcon },
     ],
   },
   {

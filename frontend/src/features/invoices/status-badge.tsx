@@ -5,6 +5,7 @@ const TONES: Partial<Record<InvoiceStatus, 'good' | 'attention'>> = {
   approved: 'good',
   sent: 'good',
   paid: 'good',
+  partially_paid: 'good',
   pending_approval: 'attention',
   overdue: 'attention',
 }

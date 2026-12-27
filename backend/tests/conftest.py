@@ -5,6 +5,7 @@ import os
 os.environ["ENVIRONMENT"] = "test"
 os.environ["JWT_SECRET"] = "test-only-secret-test-only-secret-1234"
 os.environ["SMTP_HOST"] = ""
+os.environ["ENCRYPTION_KEY"] = "test-only-encryption-key-0123456789abc"
 
 import psycopg
 import pytest

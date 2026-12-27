@@ -7,7 +7,7 @@ from pydantic import AfterValidator, BaseModel, Field, StringConstraints
 
 from app.schemas.common import FormModel, InputModel, few_lines, text
 
-SequenceKind = Literal["sales_tax", "non_tax", "credit_note", "quotation"]
+SequenceKind = Literal["sales_tax", "non_tax", "credit_note", "quotation", "receipt"]
 RatedCategory = Literal["standard", "reduced"]
 
 

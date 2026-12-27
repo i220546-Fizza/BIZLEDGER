@@ -2,6 +2,7 @@ import { DownloadIcon, ExternalLinkIcon, PrinterIcon } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { apiBlob, errorMessage } from '@/lib/api'
+import { download } from '@/lib/files'
 
 const KEEP_MS = 5 * 60_000
 
@@ -64,13 +65,6 @@ export function DocumentButtons({ path, fileName }: { path: string; fileName: st
       )}
     </div>
   )
-}
-
-function download(url: string, fileName: string) {
-  const link = document.createElement('a')
-  link.href = url
-  link.download = `${fileName.replace(/[^\w-]/g, '-')}.pdf`
-  link.click()
 }
 
 function print(url: string) {

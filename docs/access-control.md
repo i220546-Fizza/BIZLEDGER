@@ -29,6 +29,13 @@ permissions the same way.
 | Accountant, Sales Employee | write, issue, convert | write drafts | | see |
 | Viewer | see | see | | see |
 
+| | Payments and ledgers | Email documents, delivery log | Reports | Email settings |
+| --- | --- | --- | --- | --- |
+| Super Admin, Company Admin | record, apply, void | yes | yes | change |
+| Manager, Accountant | record, apply, void | yes | yes | |
+| Sales Employee | see | yes | | |
+| Viewer | see | | yes | |
+
 Converting a quotation needs the permission to write invoice drafts as well.
 
 ## How a request is checked

@@ -34,6 +34,7 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-bizledger}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:-}
       APP_URL: ${APP_URL:-http://127.0.0.1:${FRONTEND_PORT:-5173}}
       STORAGE_DIR: /app/storage
       SMTP_HOST: ${SMTP_HOST:-}
@@ -70,6 +71,19 @@ services:
       interval: 10s
       timeout: 5s
       retries: 6
+
+  # Sends the emails that are waiting in the database.
+  worker:
+    image: bizledger-backend
+    pull_policy: never
+    restart: unless-stopped
+    command: ["python", "-m", "app.worker"]
+    environment: *backend_env
+    volumes:
+      - ./storage:/app/storage
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
 
   frontend:
     build: ./frontend

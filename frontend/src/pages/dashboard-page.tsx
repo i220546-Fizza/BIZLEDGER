@@ -4,8 +4,9 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useCompanySelection } from '@/features/companies/company-context'
 import { can } from '@/features/companies/use-companies'
 import { Figures } from '@/features/dashboard/figures'
-import { EmptyState, Panel } from '@/features/dashboard/panel'
+import { Panel } from '@/features/dashboard/panel'
 import { RecentInvoices, TopCustomers } from '@/features/dashboard/recent-invoices'
+import { RecentPayments } from '@/features/dashboard/recent-payments'
 import { SalesChart } from '@/features/dashboard/sales-chart'
 import { useDashboard } from '@/features/dashboard/use-dashboard'
 import { errorMessage } from '@/lib/api'
@@ -34,9 +35,7 @@ export function DashboardPage() {
           </div>
           <div className="grid gap-6 xl:grid-cols-2">
             <RecentInvoices invoices={data.recent_invoices} />
-            <Panel title="Recent payments">
-              <EmptyState>Not built yet. Payments are added in Milestone 6.</EmptyState>
-            </Panel>
+            <RecentPayments payments={data.recent_payments} />
           </div>
         </div>
       )}
