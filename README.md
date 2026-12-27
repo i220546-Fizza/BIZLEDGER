@@ -88,7 +88,8 @@ Then continue with step 3 above.
 
 - **Add an employee:** choose a company at the top, then Employees, Add employee.
   Email is off at first, so the app shows a one-time link for you to pass on. The
-  employee uses it to set their own password.
+  employee uses it to set their own password. For now the link, like the app,
+  opens only on the computer that runs BizLedger.
 - **Forgotten password:** an administrator opens Employees, Manage, Create
   password link. When email is set up, people can also use "Forgot your
   password?" themselves.
