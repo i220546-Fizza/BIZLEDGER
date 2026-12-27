@@ -118,11 +118,11 @@ function ProductList({ company }: { company: CompanySummary }) {
                   </TableCell>
                   <TableCell className="text-right whitespace-nowrap tabular-nums">
                     {product.default_price === null ? (
-                      <span className="text-muted-foreground">Per job</span>
+                      <span className="text-muted-foreground">No set price</span>
                     ) : (
                       formatMoney(product.default_price)
                     )}
-                    {product.unit && (
+                    {product.default_price !== null && product.unit && (
                       <span className="block text-muted-foreground">per {product.unit}</span>
                     )}
                   </TableCell>
