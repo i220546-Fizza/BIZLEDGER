@@ -97,6 +97,6 @@ describe('system status', () => {
 })
 
 it('says plainly that an unbuilt module is not built', async () => {
-  renderApp('/quotations')
-  expect(await screen.findByText('Not built yet. Planned for Milestone 5.')).toBeInTheDocument()
+  renderApp('/payments')
+  expect(await screen.findByText('Not built yet. Planned for Milestone 6.')).toBeInTheDocument()
 })

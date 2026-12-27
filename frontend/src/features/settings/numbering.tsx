@@ -13,6 +13,7 @@ const LABELS = {
   sales_tax: 'Sales tax invoices',
   non_tax: 'Non-tax invoices',
   credit_note: 'Credit notes',
+  quotation: 'Quotations',
 }
 const schema = z.object({
   prefix: z
@@ -27,7 +28,7 @@ export function Numbering({ companyId }: { companyId: string }) {
   return (
     <SettingsSection
       title="Document numbers"
-      description="Each number is given at approval, in order. To continue from your paper invoices, set the next number here."
+      description="Numbers are given in order when an invoice is approved or a quotation is issued. To continue from your paper documents, set the next number here."
     >
       {error && <Notice tone="problem">{errorMessage(error)}</Notice>}
       <div className="space-y-5">

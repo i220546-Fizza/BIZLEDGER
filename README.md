@@ -3,10 +3,10 @@
 Invoicing, quotations and business records for more than one company, starting
 with Everfine Printers and Hashir Associates.
 
-**Status: Milestones 1 to 4 are complete:** sign-in, company profiles, employees
-and permissions, customers, products, and invoices with approval, credit notes
-and PDFs. Quotations, payments, sending email to customers and reports are not
-built yet. See [docs/milestones.md](docs/milestones.md).
+**Status: Milestones 1 to 5 are complete:** sign-in, company profiles, employees
+and permissions, customers, products, invoices with approval, credit notes and
+PDFs, and quotations that become invoices. Payments, sending email to customers
+and reports are not built yet. See [docs/milestones.md](docs/milestones.md).
 
 > Docker Compose opens BizLedger on this computer only (`127.0.0.1`). Putting it
 > on a network or the internet needs HTTPS and `ENVIRONMENT=production`, which
@@ -76,7 +76,7 @@ cd BizLedger
 docker compose down
 cd ..
 Rename-Item BizLedger BizLedger-old
-Expand-Archive .\BizLedger-milestone-4.zip -DestinationPath .
+Expand-Archive .\BizLedger-milestone-5.zip -DestinationPath .
 Copy-Item BizLedger-old\.env BizLedger\.env
 Copy-Item BizLedger-old\storage\* BizLedger\storage -Recurse -Force
 cd BizLedger
@@ -87,21 +87,26 @@ docker compose up --build -d --wait
 If you come from Milestone 1, continue with step 3 above to create your account.
 Delete `BizLedger-old` once everything works.
 
-## Before your first invoice
+## Before your first invoice or quotation
 
 Choose a company at the top, then:
 
 1. **Companies**, the company's name: add the address, phone, email, NTN, STRN,
-   bank details and logo. They are printed on invoices. A sales tax invoice
+   bank details and logo. They are printed on invoices and quotations. A sales tax invoice
    cannot be approved without the NTN and STRN.
 2. **Settings, Sales tax rates:** add each rate with the date it starts. BizLedger
    comes with no rates on purpose. Check them with your tax adviser.
 3. **Settings, Document numbers:** to continue from your paper invoices, set the
    next number (and an empty prefix, if you use none).
-4. **Settings, Invoice design:** set the colour, side strip, note and payment terms.
+4. **Settings, Document design:** set the colour, side strip, note and payment
+   terms, and the usual terms and validity of your quotations.
 
 An invoice is a draft until someone approves it. Approval gives it its number and
 locks it. How that works is in [docs/invoices.md](docs/invoices.md).
+
+A quotation gets its number when you issue it. Record the customer's answer, and
+convert an accepted quotation into an invoice draft with one button. See
+[docs/quotations.md](docs/quotations.md).
 
 ## People and passwords
 
@@ -183,9 +188,9 @@ npm.cmd run build
 ```
 backend/    FastAPI application, Alembic migrations, tests
 frontend/   React application
-docs/       Architecture, access control, invoices, milestones
+docs/       Architecture, access control, invoices, quotations, milestones
 storage/    Uploaded logos (not committed). Back it up with the database.
 ```
 
-More detail: [architecture](docs/architecture.md), [access control](docs/access-control.md)
-and [invoices](docs/invoices.md).
+More detail: [architecture](docs/architecture.md), [access control](docs/access-control.md),
+[invoices](docs/invoices.md) and [quotations](docs/quotations.md).

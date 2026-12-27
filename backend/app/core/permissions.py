@@ -21,3 +21,5 @@ class Perm(StrEnum):
     INVOICES_CREATE = "invoices.create"
     INVOICES_APPROVE = "invoices.approve"
     SETTINGS_MANAGE = "settings.manage"
+    QUOTATIONS_VIEW = "quotations.view"
+    QUOTATIONS_MANAGE = "quotations.manage"

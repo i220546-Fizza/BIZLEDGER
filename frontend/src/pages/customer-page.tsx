@@ -9,6 +9,7 @@ import { can, type CompanySummary } from '@/features/companies/use-companies'
 import { CustomerForm } from '@/features/customers/customer-form'
 import { useCustomer, useSaveCustomer, type Customer } from '@/features/customers/use-customers'
 import { CustomerInvoices } from '@/features/invoices/customer-invoices'
+import { CustomerQuotations } from '@/features/quotations/customer-quotations'
 import { errorMessage } from '@/lib/api'
 
 /** One customer, or the form for a new one when the address has no id. */
@@ -75,6 +76,9 @@ function ExistingCustomer({
         <Notice>This customer is inactive and will not be offered on new documents.</Notice>
       )}
       <CustomerForm companyId={company.id} customer={customer} editable={editable} />
+      {can(company, 'quotations.view') && (
+        <CustomerQuotations companyId={company.id} customerId={customer.id} />
+      )}
       {can(company, 'invoices.view') && (
         <CustomerInvoices companyId={company.id} customerId={customer.id} />
       )}

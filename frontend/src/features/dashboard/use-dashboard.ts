@@ -12,6 +12,13 @@ const dashboardSchema = z.object({
   unpaid: z.number(),
   credited: z.number(),
   overdue: z.number(),
+  quotations: z.object({
+    issued: z.number(),
+    open: z.number(),
+    accepted: z.number(),
+    rejected: z.number(),
+    expired: z.number(),
+  }),
   months: z.array(z.object({ month: z.string(), amount: z.string() })),
   top_customers: z.array(
     z.object({

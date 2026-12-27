@@ -18,6 +18,8 @@ const ADMIN_PERMISSIONS = [
   'invoices.view',
   'invoices.create',
   'invoices.approve',
+  'quotations.view',
+  'quotations.manage',
   'settings.manage',
 ]
 export const EVERFINE = {
@@ -35,7 +37,7 @@ export const HASHIR = {
   slug: 'hashir-associates',
   is_active: true,
   role: 'Viewer',
-  permissions: ['company.view', 'customers.view', 'products.view', 'invoices.view'],
+  permissions: ['company.view', 'customers.view', 'products.view', 'invoices.view', 'quotations.view'],
   missing_details: [],
 }
 export const EVERFINE_DETAILS = {
@@ -77,6 +79,7 @@ export const EMPTY_DASHBOARD = {
   unpaid: 0,
   credited: 0,
   overdue: 0,
+  quotations: { issued: 0, open: 0, accepted: 0, rejected: 0, expired: 0 },
   months: [{ month: '2026-01-01', amount: '0.00' }],
   top_customers: [],
   recent_invoices: [],

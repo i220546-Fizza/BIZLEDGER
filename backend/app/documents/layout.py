@@ -36,6 +36,7 @@ TOTALS_HEIGHT = 24
 # The table ends here, or higher when there are many footnotes.
 LOWEST_TABLE_BOTTOM = 135
 FOOTNOTES_END = 80
+MOST_FOOTNOTES = 16
 # The buyer and seller blocks shrink rather than push the table below this.
 HIGHEST_BLOCK_END = 520
 
@@ -95,6 +96,7 @@ class _Page:
         self.blocks = self._measure_blocks()
         self.first_total = self.edges[len(document.columns) - len(document.totals)]
         self.footnotes = self._wrap_footnotes()
+        self.text_pages = self._split_text_pages()
         needed = FOOTNOTES_END + len(self.footnotes) * FOOTNOTE_LINE + 12
         self.table_bottom = max(LOWEST_TABLE_BOTTOM, needed)
         self.header_lines = [
@@ -113,17 +115,27 @@ class _Page:
         pages = self._split_pages(lines, first - self.table_bottom - ROW_GAP)
         for number, page_lines in enumerate(pages, start=1):
             self._frame()
-            self._heading()
+            self._title()
+            self._blocks()
             self._table(table_top, page_lines)
             if number == len(pages):
                 self._totals()
             else:
                 self._text(LEFT + 4, self.table_bottom - 14, "Continued on the next page")
-            if len(pages) > 1:
-                self._text(
-                    self.right_edge, 24, f"Page {number} of {len(pages)}", size=8, align="right"
-                )
-            self.canvas.showPage()
+            self._finish_page(number, len(pages) + len(self.text_pages))
+        for number, text in enumerate(self.text_pages, start=len(pages) + 1):
+            self._frame()
+            self._title()
+            y = TOP - FOOTNOTE_LINE
+            for line in text:
+                self._text(LEFT + 4, y, line, size=FOOTNOTE_SIZE)
+                y -= FOOTNOTE_LINE
+            self._finish_page(number, len(pages) + len(self.text_pages))
+
+    def _finish_page(self, number: int, count: int) -> None:
+        if count > 1:
+            self._text(self.right_edge, 24, f"Page {number} of {count}", size=8, align="right")
+        self.canvas.showPage()
 
     def _table_lines(self) -> list[tuple[list[str], float]]:
         """Split rows into printed lines, so even a very long row can cross a page.
@@ -150,6 +162,20 @@ class _Page:
             pages[-1].append((cells, gap))
             used += gap + LINE
         return pages
+
+    def _split_text_pages(self) -> list[list[str]]:
+        """Move footnotes to pages of their own when they would crowd out the table."""
+        if len(self.footnotes) <= MOST_FOOTNOTES:
+            return []
+        width = self.right_edge - LEFT - 8
+        lines = [" ".join(self.doc.left[0]), ""]
+        for note in self.doc.footnotes:
+            for paragraph in note.splitlines():
+                lines += self._wrap(paragraph, width, size=FOOTNOTE_SIZE) or [""]
+            lines.append("")
+        self.footnotes = ["Terms and notes are on the next page."]
+        room = int((TOP - FOOTNOTES_END) / FOOTNOTE_LINE)
+        return [lines[start : start + room] for start in range(0, len(lines), room)]
 
     def _wrap_footnotes(self) -> list[str]:
         """Lines beside the totals are short; lines below them use the full width."""
@@ -238,7 +264,7 @@ class _Page:
             for index, text in enumerate([*lines, contact]):
                 self._text(LEFT, 42 - index * 10, text, size=size)
 
-    def _heading(self) -> None:
+    def _title(self) -> None:
         doc = self.doc
         centre = LEFT + (self.right_edge - LEFT) / 2
         self._text(centre, 842 - 82, doc.title, size=26, bold=True, align="center", accent=True)
@@ -261,6 +287,8 @@ class _Page:
             for text in self._wrap(doc.seller_name, box_width, size=13, bold=True)[:3]:
                 self._text(box_right, y, text, size=13, bold=True, align="right", accent=True)
                 y -= 15
+
+    def _blocks(self) -> None:
         for side, x, value_x in (
             ("left", LEFT + 3, LEFT + 80),
             ("right", self.edges[2] + 4, self.edges[2] + 84),

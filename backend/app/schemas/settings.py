@@ -7,7 +7,7 @@ from pydantic import AfterValidator, BaseModel, Field, StringConstraints
 
 from app.schemas.common import FormModel, InputModel, few_lines, text
 
-SequenceKind = Literal["sales_tax", "non_tax", "credit_note"]
+SequenceKind = Literal["sales_tax", "non_tax", "credit_note", "quotation"]
 RatedCategory = Literal["standard", "reduced"]
 
 
@@ -19,6 +19,8 @@ class DocumentSettings(FormModel):
     prices_include_tax: bool
     payment_terms: text(200) | None
     due_days: Annotated[int, Field(ge=0, le=365)] | None
+    quotation_terms: text(2000) | None
+    quotation_valid_days: Annotated[int, Field(ge=0, le=365)] | None
 
 
 class TaxRateCreate(InputModel):

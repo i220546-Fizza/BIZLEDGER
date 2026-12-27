@@ -1,39 +1,33 @@
 import uuid
 from datetime import date
 
-from fastapi import APIRouter, Response
+from fastapi import APIRouter
 
 from app.api.deps import CanApproveInvoices, CanCreateInvoices, CanViewInvoices
+from app.api.pdf import PDFResponse, pdf_response
 from app.db.session import SessionDep
 from app.documents import build
 from app.schemas.common import Page
-from app.schemas.invoice import (
+from app.schemas.document import (
     CalculationRead,
+    DocumentAmounts,
+    DocumentHistory,
+    DocumentKind,
+    ReasonOnly,
+    VersionOnly,
+)
+from app.schemas.invoice import (
     CreditNoteCreate,
-    InvoiceAmounts,
-    InvoiceHistory,
-    InvoiceKind,
     InvoiceRead,
     InvoiceStatus,
     InvoiceSummary,
     InvoiceUpdate,
     InvoiceWrite,
-    ReasonOnly,
-    VersionOnly,
 )
 from app.schemas.query import PageNumber, SearchText
-from app.services import audit, credit_notes, invoices
+from app.services import audit, credit_notes, documents, invoices
 
 router = APIRouter(prefix="/companies/{company_id}", tags=["invoices"])
-
-
-class PDFResponse(Response):
-    media_type = "application/pdf"
-
-
-def _pdf(content: bytes, name: str) -> PDFResponse:
-    safe = "".join(char if char.isalnum() or char in "-_" else "-" for char in name)
-    return PDFResponse(content, headers={"Content-Disposition": f'inline; filename="{safe}.pdf"'})
 
 
 @router.get("/invoices")
@@ -42,7 +36,7 @@ def list_invoices(
     allowed: CanViewInvoices,
     search: SearchText = "",
     status: InvoiceStatus | None = None,
-    kind: InvoiceKind | None = None,
+    kind: DocumentKind | None = None,
     customer_id: uuid.UUID | None = None,
     date_from: date | None = None,
     date_to: date | None = None,
@@ -64,10 +58,10 @@ def list_invoices(
 
 @router.post("/invoices/calculate")
 def calculate_invoice(
-    data: InvoiceAmounts, session: SessionDep, allowed: CanCreateInvoices
+    data: DocumentAmounts, session: SessionDep, allowed: CanCreateInvoices
 ) -> CalculationRead:
     """Work out totals without saving, so clients never do the arithmetic themselves."""
-    return invoices.calculate(session, allowed.company, data)
+    return documents.calculate(session, allowed.company, data)
 
 
 @router.post("/invoices", status_code=201)
@@ -204,10 +198,10 @@ def create_credit_note(
 @router.get("/invoices/{invoice_id}/history")
 def read_invoice_history(
     invoice_id: uuid.UUID, session: SessionDep, allowed: CanViewInvoices
-) -> InvoiceHistory:
+) -> DocumentHistory:
     invoice = invoices.get(session, allowed.company, invoice_id)
     page = audit.list_entries(session, company_id=allowed.company.id, record_id=invoice.id)
-    return InvoiceHistory(entries=page.entries)
+    return DocumentHistory(entries=page.entries)
 
 
 @router.get("/invoices/{invoice_id}/pdf", response_class=PDFResponse)
@@ -216,7 +210,7 @@ def read_invoice_pdf(
 ) -> PDFResponse:
     invoice = invoices.get(session, allowed.company, invoice_id)
     content = build.invoice_pdf(session, allowed.company, invoice)
-    return _pdf(content, invoice.number or "draft-invoice")
+    return pdf_response(content, invoice.number or "draft-invoice")
 
 
 @router.get("/credit-notes/{credit_note_id}/pdf", response_class=PDFResponse)
@@ -224,4 +218,4 @@ def read_credit_note_pdf(
     credit_note_id: uuid.UUID, session: SessionDep, allowed: CanViewInvoices
 ) -> PDFResponse:
     note = credit_notes.get(session, allowed.company, credit_note_id)
-    return _pdf(build.credit_note_pdf(session, allowed.company, note), note.number)
+    return pdf_response(build.credit_note_pdf(session, allowed.company, note), note.number)

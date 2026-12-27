@@ -1,5 +1,5 @@
 import { formatMoney, isZero } from '@/lib/money'
-import type { Totals } from './use-invoices'
+import type { Totals } from './use-documents'
 
 export function TotalsList({ totals, isTaxed }: { totals: Totals; isTaxed: boolean }) {
   return (

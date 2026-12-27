@@ -10,6 +10,8 @@ const documentSettingsSchema = z.object({
   prices_include_tax: z.boolean(),
   payment_terms: z.string().nullable(),
   due_days: z.number().nullable(),
+  quotation_terms: z.string().nullable(),
+  quotation_valid_days: z.number().nullable(),
 })
 const taxRateSchema = z.object({
   id: z.uuid(),
@@ -18,7 +20,7 @@ const taxRateSchema = z.object({
   effective_from: z.string(),
 })
 const sequenceSchema = z.object({
-  kind: z.enum(['sales_tax', 'non_tax', 'credit_note']),
+  kind: z.enum(['sales_tax', 'non_tax', 'credit_note', 'quotation']),
   prefix: z.string(),
   next_number: z.number(),
 })

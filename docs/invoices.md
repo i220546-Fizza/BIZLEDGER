@@ -78,6 +78,8 @@ Differences from the original, because the specification asks for them:
 - "G.S.T. No. (If any)" is now "S.T.R.N.", and "Current Account No." is "Bank Details".
 - A non-tax invoice is headed NON-TAX INVOICE and has one amount column and no
   sales tax numbers.
+- An invoice made from a quotation shows the quotation number.
+- Notes too long to fit under the table are printed on pages of their own.
 - Long invoices continue on numbered pages, each with the full heading.
 
 Each company can set its colour, side strip, note and amount in words. The content

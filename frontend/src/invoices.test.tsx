@@ -53,6 +53,7 @@ const DRAFT = {
     },
   ],
   credit_notes: [],
+  quotation: null,
   corrects: null,
   corrected_by: [],
   cancel_reason: null,
@@ -67,6 +68,8 @@ const SETTINGS = {
   prices_include_tax: false,
   payment_terms: '30 days',
   due_days: 30,
+  quotation_terms: null,
+  quotation_valid_days: null,
 }
 const ok = (body: unknown) => ({ status: 200, body })
 const shown = (invoice: object) => ({

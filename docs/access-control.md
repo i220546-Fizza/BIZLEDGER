@@ -22,12 +22,14 @@ This split is an assumption to confirm. It is data in `role_permissions`, so a
 migration can change it without changing code. Later modules add their own
 permissions the same way.
 
-| | Invoices | Approve, cancel, credit | Tax rates, numbering, design |
-| --- | --- | --- | --- |
-| Super Admin, Company Admin | write drafts | yes | change |
-| Manager | write drafts | yes | see |
-| Accountant, Sales Employee | write drafts | | see |
-| Viewer | see | | see |
+| | Quotations | Invoices | Approve, cancel, credit | Tax rates, numbering, design |
+| --- | --- | --- | --- | --- |
+| Super Admin, Company Admin | write, issue, convert | write drafts | yes | change |
+| Manager | write, issue, convert | write drafts | yes | see |
+| Accountant, Sales Employee | write, issue, convert | write drafts | | see |
+| Viewer | see | see | | see |
+
+Converting a quotation needs the permission to write invoice drafts as well.
 
 ## How a request is checked
 

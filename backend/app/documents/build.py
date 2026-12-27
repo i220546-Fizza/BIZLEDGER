@@ -1,4 +1,4 @@
-"""Turns invoices and credit notes into printable documents."""
+"""Turns invoices, credit notes and quotations into printable documents."""
 
 from datetime import date
 from decimal import Decimal
@@ -7,8 +7,8 @@ from sqlalchemy.orm import Session
 
 from app.documents.layout import Column, Document, render
 from app.documents.words import amount_in_words
-from app.models import Company, CreditNote, Invoice
-from app.services import invoices, logos
+from app.models import Company, CreditNote, Invoice, Quotation
+from app.services import documents, logos
 
 TAX_COLUMNS = [
     Column("Qty.", 0.095, "center"),
@@ -28,24 +28,8 @@ PLAIN_COLUMNS = [
 
 def invoice_pdf(session: Session, company: Company, invoice: Invoice) -> bytes:
     is_taxed = invoice.kind == "sales_tax"
-    rows = []
-    for item in invoice.items:
-        description = item.description
-        if item.discount:
-            description += f"\nLess discount: {_money(item.discount)}"
-        cells = [_quantity(item.quantity, item.unit), description, _money(item.unit_price)]
-        amounts = (item.net_amount, item.tax_amount, item.gross_amount)
-        rows.append(cells + _amounts(amounts, is_taxed))
-
-    net_total = invoice.total - invoice.tax_total
-    footnotes = []
-    if invoice.discount_total:
-        footnotes.append(
-            f"Subtotal {_money(invoice.subtotal)}, less discount {_money(invoice.discount_total)}."
-        )
-    if invoice.prices_include_tax:
-        footnotes.append("Prices include sales tax.")
-    design = invoices.design_of(session, invoice, company)
+    footnotes = _amount_notes(invoice)
+    design = documents.design_of(session, invoice, company)
     if design["invoice_note"]:
         footnotes.append(f"Note: {design['invoice_note']}")
     if invoice.payment_terms:
@@ -56,6 +40,8 @@ def invoice_pdf(session: Session, company: Company, invoice: Invoice) -> bytes:
     left = [("Inv. No.", invoice.number or "Not issued yet"), ("Date :", _date(invoice.issue_date))]
     if invoice.due_date:
         left.append(("Due Date :", _date(invoice.due_date)))
+    if invoice.quotation:
+        left.append(("Quotation :", invoice.quotation.number))
     watermark = "CANCELLED" if invoice.status == "cancelled" else None
     if invoice.finalized_at is None:
         watermark = "DRAFT"
@@ -65,8 +51,8 @@ def invoice_pdf(session: Session, company: Company, invoice: Invoice) -> bytes:
         invoice,
         title="SALES TAX INVOICE" if is_taxed else "NON-TAX INVOICE",
         left=left,
-        rows=rows,
-        totals=_amounts((net_total, invoice.tax_total, invoice.total), is_taxed),
+        rows=_rows(invoice),
+        totals=_totals(invoice),
         total=invoice.total,
         footnotes=footnotes,
         watermark=watermark,
@@ -103,10 +89,63 @@ def credit_note_pdf(session: Session, company: Company, note: CreditNote) -> byt
     )
 
 
+def quotation_pdf(session: Session, company: Company, quotation: Quotation) -> bytes:
+    footnotes = _amount_notes(quotation)
+    if quotation.terms:
+        footnotes.append(f"Terms and conditions:\n{quotation.terms}")
+    if quotation.notes:
+        footnotes.append(quotation.notes)
+    return _render(
+        session,
+        company,
+        quotation,
+        title="QUOTATION",
+        left=[
+            ("Quotation No.", quotation.number or "Not issued yet"),
+            ("Date :", _date(quotation.issue_date)),
+            ("Valid Until :", _date(quotation.valid_until)),
+        ],
+        rows=_rows(quotation),
+        totals=_totals(quotation),
+        total=quotation.total,
+        footnotes=footnotes,
+        watermark=None if quotation.issued_at else "DRAFT",
+    )
+
+
+def _rows(document: documents.Document) -> list[list[str]]:
+    rows = []
+    for item in document.items:
+        description = item.description
+        if item.discount:
+            description += f"\nLess discount: {_money(item.discount)}"
+        cells = [_quantity(item.quantity, item.unit), description, _money(item.unit_price)]
+        amounts = (item.net_amount, item.tax_amount, item.gross_amount)
+        rows.append(cells + _amounts(amounts, document.kind == "sales_tax"))
+    return rows
+
+
+def _totals(document: documents.Document) -> list[str]:
+    net_total = document.total - document.tax_total
+    amounts = (net_total, document.tax_total, document.total)
+    return _amounts(amounts, document.kind == "sales_tax")
+
+
+def _amount_notes(document: documents.Document) -> list[str]:
+    """What the totals row does not say about how the amounts came about."""
+    notes = []
+    if document.discount_total:
+        subtotal, discount = _money(document.subtotal), _money(document.discount_total)
+        notes.append(f"Subtotal {subtotal}, less discount {discount}.")
+    if document.prices_include_tax:
+        notes.append("Prices include sales tax.")
+    return notes
+
+
 def _render(
     session: Session,
     company: Company,
-    invoice: Invoice,
+    document: documents.Document,
     *,
     title: str,
     left: list[tuple[str, str]],
@@ -116,23 +155,25 @@ def _render(
     footnotes: list[str],
     watermark: str | None,
 ) -> bytes:
-    seller = invoices.seller_of(invoice, company)
-    buyer = invoices.buyer_of(invoice)
-    design = invoices.design_of(session, invoice, company)
-    is_taxed = invoice.kind == "sales_tax"
+    seller = documents.seller_of(document, company)
+    buyer = documents.buyer_of(document)
+    design = documents.design_of(session, document, company)
+    is_taxed = document.kind == "sales_tax"
 
     left = [*left, ("Buyer's Name :", buyer["name"] or "")]
     if buyer["address"]:
         left.append(("Address :", buyer["address"]))
     left.append(("NTN No.", buyer["ntn"] or ""))
-    right = [("PO No.", invoice.po_number or "")]
+    # A quotation asks for no payment, so it shows neither bank details nor a PO number.
+    is_quotation = isinstance(document, Quotation)
+    right = [] if is_quotation else [("PO No.", document.po_number or "")]
     if is_taxed:
         left.append(("S.T.R.N.", buyer["strn"] or ""))
         right.append(("Sales Tax No.", seller["strn"] or ""))
     right.append(("N.T.N. No.", seller["ntn"] or ""))
-    if seller["cnic"]:
+    if seller["cnic"] and not is_quotation:
         right.append(("C.N.I.C. No.", seller["cnic"]))
-    if seller["bank_details"]:
+    if seller["bank_details"] and not is_quotation:
         right.append(("Bank Details", seller["bank_details"]))
     if design["show_amount_in_words"]:
         footnotes = [amount_in_words(total), *footnotes]

@@ -9,6 +9,7 @@ import uuid
 import pytest
 from sqlalchemy.exc import IntegrityError
 
+from app.core.config import get_settings
 from app.main import app
 from app.models import Category, Product
 
@@ -36,6 +37,7 @@ def fill(path: str, company_id) -> str:
         "{category_id}",
         "{invoice_id}",
         "{credit_note_id}",
+        "{quotation_id}",
         "{tax_rate_id}",
     ):
         path = path.replace(name, str(uuid.uuid4()))
@@ -58,7 +60,17 @@ def body_for(method: str, path: str) -> dict:
     content = amounts | {"customer_id": str(uuid.uuid4())}
     reason = {"version": 1, "reason": "X"}
     credit = reason | {"items": [{"invoice_item_id": str(uuid.uuid4()), "quantity": "1"}]}
+    quote = f"{company}/quotations/{{quotation_id}}"
+    quoted = content | {"valid_until": "2026-02-01"}
     bodies = {
+        ("post", f"{company}/quotations"): quoted,
+        ("post", f"{company}/quotations/calculate"): amounts,
+        ("put", quote): quoted | {"version": 1},
+        ("post", f"{quote}/issue"): {"version": 1},
+        ("post", f"{quote}/reopen"): {"version": 1},
+        ("post", f"{quote}/convert"): {"version": 1},
+        ("post", f"{quote}/reject"): reason,
+        ("post", f"{quote}/accept"): {"version": 1, "accepted_on": "2026-01-01"},
         ("post", f"{company}/invoices"): content,
         ("post", f"{company}/invoices/calculate"): amounts,
         ("put", invoice): content | {"version": 1},
@@ -77,6 +89,8 @@ def body_for(method: str, path: str) -> dict:
             "prices_include_tax": False,
             "payment_terms": None,
             "due_days": None,
+            "quotation_terms": None,
+            "quotation_valid_days": None,
         },
         ("post", f"{company}/settings/tax-rates"): {
             "tax_category": "standard",
@@ -109,7 +123,7 @@ def body_for(method: str, path: str) -> dict:
 
 
 def test_there_are_company_routes_to_check():
-    assert len(COMPANY_ROUTES) >= 44
+    assert len(COMPANY_ROUTES) >= 56
 
 
 @pytest.mark.parametrize(("method", "path"), sorted(set(ROUTES) - PUBLIC))
@@ -254,6 +268,7 @@ def test_invoices_of_another_company_are_not_found(world):
         "customer_id": customer["id"],
         "items": [{"description": "X", "quantity": "2", "unit_price": "5"}],
     }
+    today = str(get_settings().today())
     draft = post(f"{theirs}/invoices", owner, content)
     final = post(f"{theirs}/invoices/{draft['id']}/approve", owner, {"version": 1}, 200)
     line = {"invoice_item_id": final["items"][0]["id"], "quantity": "1"}
@@ -265,12 +280,16 @@ def test_invoices_of_another_company_are_not_found(world):
         {"tax_category": "standard", "rate": "9", "effective_from": "2026-01-01"},
     )
 
-    # Every invoice route, with real ids from the other company.
+    quoted = content | {"issue_date": today, "valid_until": today}
+    quotation = post(f"{theirs}/quotations", owner, quoted)
+
+    # Every document route, with real ids from the other company.
     ids = {
         "{company_id}": str(world.everfine.id),
         "{invoice_id}": final["id"],
         "{credit_note_id}": final["credit_notes"][0]["id"],
         "{tax_rate_id}": rate["id"],
+        "{quotation_id}": quotation["id"],
     }
     checked = 0
     for method, path in COMPANY_ROUTES:
@@ -284,7 +303,7 @@ def test_invoices_of_another_company_are_not_found(world):
             response = world.client.request(method, url, headers=headers, **body)
             assert response.status_code == 404, (method, path, response.text)
             checked += 1
-    assert checked >= 14
+    assert checked >= 24
 
     # Nor can their customer or product be used on one of our invoices.
     post(f"{ours}/invoices", headers, content, 404)
@@ -292,10 +311,12 @@ def test_invoices_of_another_company_are_not_found(world):
     items = [content["items"][0] | {"product_id": product["id"]}]
     post(f"{ours}/invoices", headers, content | {"customer_id": mine["id"], "items": items}, 404)
 
-    assert world.client.get(f"{ours}/invoices", headers=headers).json()["total"] == 0
+    for path in ("invoices", "quotations"):
+        assert world.client.get(f"{ours}/{path}", headers=headers).json()["total"] == 0
     assert world.client.get(f"{ours}/settings/tax-rates", headers=headers).json() == []
     figures = world.client.get("/api/v1/dashboard", headers=headers).json()
     assert (figures["invoices"], figures["recent_invoices"]) == (0, [])
+    assert figures["quotations"]["issued"] == 0
     params = {"company_id": str(world.hashir.id)}
     response = world.client.get("/api/v1/dashboard", headers=headers, params=params)
     assert response.status_code == 404

@@ -60,7 +60,9 @@ against a Zod schema before use. Design tokens are CSS variables in
 | A product has a tax category (standard, reduced, zero-rated, exempt), not a rate | Rates are set per company and date, never hardcoded |
 | A blank default price means the price is agreed for each job | Common in printing |
 | SKUs are optional, and unique within a company regardless of letter case | Not every company uses them |
+| Invoices and quotations share columns, arithmetic and form parts, but have their own tables | Their steps differ, while the content of a document must behave the same in both |
 | PDFs are drawn on request, not stored | The approved invoice holds copies of everything printed, so the content cannot change |
 | `BUSINESS_TIMEZONE` (Asia/Karachi) decides what "today" is | Servers run in UTC, which would date late-evening documents wrongly |
 
-Invoice rules and their assumptions are in [invoices.md](invoices.md).
+Invoice rules and their assumptions are in [invoices.md](invoices.md), and those of
+quotations in [quotations.md](quotations.md).

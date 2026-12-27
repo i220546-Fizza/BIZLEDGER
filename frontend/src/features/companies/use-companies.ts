@@ -15,6 +15,8 @@ export type Permission =
   | 'invoices.view'
   | 'invoices.create'
   | 'invoices.approve'
+  | 'quotations.view'
+  | 'quotations.manage'
   | 'settings.manage'
 
 const companySummarySchema = z.object({

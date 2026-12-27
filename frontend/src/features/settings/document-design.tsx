@@ -10,6 +10,12 @@ import { upTo } from '@/lib/forms'
 import { SettingsSection } from './settings-section'
 import { useSaveDocumentSettings, type DocumentSettings } from './use-settings'
 
+const days = z
+  .string()
+  .trim()
+  .refine((value) => /^\d*$/.test(value) && Number(value) <= 365, {
+    message: 'Enter 0 to 365 days, or leave it blank.',
+  })
 const schema = z.object({
   accent_color: z.string(),
   show_side_strip: z.boolean(),
@@ -19,12 +25,9 @@ const schema = z.object({
   }),
   prices_include_tax: z.boolean(),
   payment_terms: upTo(200),
-  due_days: z
-    .string()
-    .trim()
-    .refine((value) => /^\d*$/.test(value) && Number(value) <= 365, {
-      message: 'Enter 0 to 365 days, or leave it blank.',
-    }),
+  due_days: days,
+  quotation_terms: upTo(2000),
+  quotation_valid_days: days,
 })
 type Values = z.infer<typeof schema>
 
@@ -32,8 +35,12 @@ const valuesOf = (settings: DocumentSettings): Values => ({
   ...settings,
   invoice_note: settings.invoice_note ?? '',
   payment_terms: settings.payment_terms ?? '',
-  due_days: settings.due_days === null ? '' : String(settings.due_days),
+  due_days: String(settings.due_days ?? ''),
+  quotation_terms: settings.quotation_terms ?? '',
+  quotation_valid_days: String(settings.quotation_valid_days ?? ''),
 })
+
+const wholeNumber = (text: string) => (text === '' ? null : Number(text))
 
 export function DocumentDesign({
   companyId,
@@ -53,7 +60,11 @@ export function DocumentDesign({
 
   const submit = handleSubmit((values) =>
     save.mutate(
-      { ...values, due_days: values.due_days === '' ? null : Number(values.due_days) },
+      {
+        ...values,
+        due_days: wholeNumber(values.due_days),
+        quotation_valid_days: wholeNumber(values.quotation_valid_days),
+      },
       { onSuccess: (saved) => reset(valuesOf(saved)) },
     ),
   )
@@ -63,8 +74,8 @@ export function DocumentDesign({
 
   return (
     <SettingsSection
-      title="Invoice design and defaults"
-      description="The logo, address and tax numbers come from the company's details. Approved invoices keep the design they were approved with."
+      title="Document design and defaults"
+      description="The logo, address and tax numbers come from the company's details. Approved invoices and issued quotations keep the design they were made with."
     >
       {save.error && <Notice tone="problem">{errorMessage(save.error)}</Notice>}
       {save.isSuccess && !isDirty && <Notice tone="success">Settings saved.</Notice>}
@@ -84,7 +95,7 @@ export function DocumentDesign({
             </label>
             <label className="flex items-center gap-2">
               {checkbox('prices_include_tax')}
-              New invoices use prices that include tax
+              New documents use prices that include tax
             </label>
           </div>
           <Field
@@ -104,6 +115,20 @@ export function DocumentDesign({
             error={errors.due_days?.message}
           >
             <Input inputMode="numeric" {...register('due_days')} />
+          </Field>
+          <Field
+            label="Usual quotation terms and conditions"
+            error={errors.quotation_terms?.message}
+            className="sm:col-span-2"
+          >
+            <Textarea rows={5} {...register('quotation_terms')} />
+          </Field>
+          <Field
+            label="Usual days a quotation is valid"
+            hint="Suggests the valid-until date. Leave blank for none."
+            error={errors.quotation_valid_days?.message}
+          >
+            <Input inputMode="numeric" {...register('quotation_valid_days')} />
           </Field>
         </fieldset>
         {editable && (

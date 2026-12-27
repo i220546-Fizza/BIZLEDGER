@@ -4,11 +4,15 @@ import { Button } from '@/components/ui/button'
 import { Field } from '@/components/ui/field'
 import { Input, NativeSelect, Textarea } from '@/components/ui/input'
 import { TAX_CATEGORIES } from '@/features/products/use-products'
-import { BLANK_ITEM, type InvoiceBody, type InvoiceValues } from './invoice-schema'
+import { BLANK_ITEM, type AmountsBody, type AmountsValues } from './document-schema'
 import { ProductPicker } from './pickers'
 
 export function LineItems({ companyId }: { companyId: string }) {
-  const { control, register, formState, getValues } = useFormContext<InvoiceValues, unknown, InvoiceBody>()
+  const { control, register, formState, getValues } = useFormContext<
+    AmountsValues,
+    unknown,
+    AmountsBody
+  >()
   const { fields, append, remove } = useFieldArray({ control, name: 'items' })
   const isTaxed = useWatch({ control, name: 'kind' }) === 'sales_tax'
   const [picking, setPicking] = useState(false)
@@ -117,7 +121,7 @@ export function LineItems({ companyId }: { companyId: string }) {
             unit_price: product.default_price ?? '',
             tax_category: product.tax_category,
           }
-          // The first product takes the place of the empty line a new invoice starts with.
+          // The first product takes the place of the empty line a new document starts with.
           const [first] = getValues('items')
           const isUntouched = fields.length === 1 && !first.description && !first.unit_price
           if (isUntouched) remove(0)

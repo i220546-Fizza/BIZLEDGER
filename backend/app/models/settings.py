@@ -24,6 +24,8 @@ class CompanySettings(TimestampMixin, Base):
     prices_include_tax: Mapped[bool] = mapped_column(default=False)
     payment_terms: Mapped[str | None] = mapped_column(String(200))
     due_days: Mapped[int | None]
+    quotation_terms: Mapped[str | None] = mapped_column(Text)
+    quotation_valid_days: Mapped[int | None]
 
 
 class TaxRate(UUIDPrimaryKeyMixin, TimestampMixin, Base):
@@ -48,7 +50,9 @@ class DocumentSequence(TimestampMixin, Base):
 
     __tablename__ = "document_sequences"
     __table_args__ = (
-        CheckConstraint("kind IN ('sales_tax', 'non_tax', 'credit_note')", name="kind"),
+        CheckConstraint(
+            "kind IN ('sales_tax', 'non_tax', 'credit_note', 'quotation')", name="kind"
+        ),
         CheckConstraint("next_number > 0", name="next_number_positive"),
     )
 

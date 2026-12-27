@@ -1,10 +1,7 @@
 """Invoice drafts, approval, and what can happen to an invoice afterwards."""
 
 import uuid
-from collections.abc import Sequence
-from dataclasses import asdict
-from datetime import UTC, date, datetime
-from decimal import Decimal
+from datetime import UTC, date, datetime, timedelta
 
 from sqlalchemy import ColumnElement, and_, func, select
 from sqlalchemy.orm import Session, contains_eager
@@ -17,38 +14,24 @@ from app.models import (
     Customer,
     Invoice,
     InvoiceItem,
-    Product,
+    Quotation,
     User,
 )
+from app.schemas.document import LinkedDocument
 from app.schemas.invoice import (
-    CalculationRead,
     CreditNoteRead,
-    InvoiceAmounts,
     InvoiceItemRead,
     InvoiceRead,
     InvoiceSummary,
     InvoiceUpdate,
     InvoiceWrite,
-    LinkedInvoice,
+    SourceQuotation,
 )
-from app.services import audit, doc_settings
-from app.services.amounts import LineAmounts, add_up, calculate_line
+from app.services import audit, doc_settings, documents
 from app.services.listing import fetch_page, filter_words
 
 EDITABLE = ("draft",)
 OPEN = ("approved", "sent", "partially_paid")
-SELLER_FIELDS = (
-    "name",
-    "address",
-    "phone",
-    "email",
-    "ntn",
-    "strn",
-    "cnic",
-    "bank_details",
-    "logo_path",
-)
-
 
 # --- Reading -----------------------------------------------------------------
 
@@ -125,28 +108,6 @@ def get(
     return invoice
 
 
-def buyer_of(invoice: Invoice) -> dict[str, str | None]:
-    """The buyer as printed: the approved copy, or the customer's current details."""
-    if invoice.buyer is not None:
-        return invoice.buyer
-    customer = invoice.customer
-    return {
-        "name": customer.business_name or customer.name,
-        "address": customer.billing_address,
-        "ntn": customer.ntn,
-        "strn": customer.strn,
-    }
-
-
-def seller_of(invoice: Invoice, company: Company) -> dict[str, str | None]:
-    return invoice.seller or {field: getattr(company, field) for field in SELLER_FIELDS}
-
-
-def design_of(session: Session, invoice: Invoice, company: Company) -> dict:
-    fields = {"accent_color", "show_side_strip", "show_amount_in_words", "invoice_note"}
-    return invoice.design or doc_settings.read(session, company).model_dump(include=fields)
-
-
 def summarise(invoice: Invoice) -> InvoiceSummary:
     return InvoiceSummary(**_summary_fields(invoice))
 
@@ -158,7 +119,7 @@ def _summary_fields(invoice: Invoice) -> dict:
         "status": display_status(invoice),
         "number": invoice.number,
         "customer_id": invoice.customer_id,
-        "customer_name": buyer_of(invoice)["name"],
+        "customer_name": documents.buyer_of(invoice)["name"],
         "issue_date": invoice.issue_date,
         "due_date": invoice.due_date,
         "po_number": invoice.po_number,
@@ -188,7 +149,7 @@ def read(session: Session, company: Company, invoice: Invoice) -> InvoiceRead:
         prices_include_tax=invoice.prices_include_tax,
         amount_credited=invoice.amount_credited,
         amount_paid=invoice.amount_paid,
-        buyer=buyer_of(invoice),
+        buyer=documents.buyer_of(invoice),
         items=[
             InvoiceItemRead(
                 **{
@@ -204,8 +165,11 @@ def read(session: Session, company: Company, invoice: Invoice) -> InvoiceRead:
             CreditNoteRead.model_validate(note, from_attributes=True)
             for note in invoice.credit_notes
         ],
-        corrects=LinkedInvoice(id=corrects.id, number=corrects.number) if corrects else None,
-        corrected_by=[LinkedInvoice(id=link.id, number=link.number) for link in links],
+        quotation=SourceQuotation.model_validate(invoice.quotation, from_attributes=True)
+        if invoice.quotation
+        else None,
+        corrects=LinkedDocument(id=corrects.id, number=corrects.number) if corrects else None,
+        corrected_by=[LinkedDocument(id=link.id, number=link.number) for link in links],
         cancel_reason=invoice.cancel_reason,
         created_at=invoice.created_at,
         blockers=[] if invoice.finalized_at else _blockers(company, invoice),
@@ -225,95 +189,8 @@ def credited_quantities(session: Session, invoice: Invoice) -> dict:
 # --- Drafts ------------------------------------------------------------------
 
 
-def calculate(session: Session, company: Company, data: InvoiceAmounts) -> CalculationRead:
-    lines = _calculate_lines(session, company, data)
-    return CalculationRead(items=[asdict(line) for line in lines], **asdict(add_up(lines)))
-
-
-def _calculate_lines(session: Session, company: Company, data: InvoiceAmounts) -> list[LineAmounts]:
-    is_taxed = data.kind == "sales_tax"
-    rates = {
-        category: doc_settings.find_rate(session, company.id, category, data.issue_date)
-        for category in ({item.tax_category for item in data.items} if is_taxed else ())
-    }
-    return [
-        calculate_line(
-            item.quantity,
-            item.unit_price,
-            item.discount,
-            # The kind decides, so a non-tax invoice cannot pick up tax from a line.
-            rates[item.tax_category] if is_taxed else Decimal(0),
-            includes_tax=is_taxed and data.prices_include_tax,
-        )
-        for item in data.items
-    ]
-
-
 def _write(session: Session, company: Company, invoice: Invoice, data: InvoiceWrite) -> None:
-    """Put the submitted content on a draft and work out its amounts."""
-    _check_customer(session, company, invoice, data.customer_id)
-    _check_products(session, company, data)
-    lines = _calculate_lines(session, company, data)
-    totals = add_up(lines)
-    is_taxed = data.kind == "sales_tax"
-
-    for field in (
-        "kind",
-        "customer_id",
-        "issue_date",
-        "due_date",
-        "po_number",
-        "payment_terms",
-        "notes",
-    ):
-        setattr(invoice, field, getattr(data, field))
-    invoice.prices_include_tax = is_taxed and data.prices_include_tax
-    invoice.subtotal = totals.subtotal
-    invoice.discount_total = totals.discount_total
-    invoice.tax_total = totals.tax_total
-    invoice.total = totals.total
-    invoice.items = [
-        InvoiceItem(
-            id=uuid.uuid4(),
-            company_id=company.id,
-            position=position,
-            product_id=item.product_id,
-            description=item.description,
-            quantity=item.quantity,
-            unit=item.unit,
-            unit_price=item.unit_price,
-            discount=item.discount,
-            tax_category=item.tax_category if is_taxed else None,
-            tax_rate=line.tax_rate,
-            net_amount=line.net_amount,
-            tax_amount=line.tax_amount,
-            gross_amount=line.gross_amount,
-        )
-        for position, (item, line) in enumerate(zip(data.items, lines, strict=True), start=1)
-    ]
-
-
-def _check_customer(
-    session: Session, company: Company, invoice: Invoice, customer_id: uuid.UUID
-) -> None:
-    customer = session.scalar(
-        select(Customer).where(Customer.id == customer_id, Customer.company_id == company.id)
-    )
-    if customer is None:
-        raise AppError(404, "not_found", "Customer not found in this company.")
-    if not customer.is_active and invoice.customer_id != customer_id:
-        raise AppError(409, "customer_inactive", "This customer is inactive.")
-
-
-def _check_products(session: Session, company: Company, data: InvoiceWrite) -> None:
-    wanted = {item.product_id for item in data.items if item.product_id is not None}
-    found = session.scalar(
-        select(func.count())
-        .select_from(Product)
-        .where(Product.company_id == company.id, Product.id.in_(wanted))
-    )
-    if found != len(wanted):
-        raise AppError(404, "not_found", "Product not found in this company.")
+    documents.write_content(session, company, invoice, data, InvoiceItem)
 
 
 def create(session: Session, company: Company, data: InvoiceWrite, actor: User, ip: str) -> Invoice:
@@ -329,7 +206,7 @@ def _new_draft(
     company: Company,
     data: InvoiceWrite,
     actor: User,
-    source: Invoice | None = None,
+    source: Invoice | Quotation | None = None,
 ) -> Invoice:
     invoice = Invoice(
         id=uuid.uuid4(),
@@ -337,7 +214,7 @@ def _new_draft(
         status="draft",
         version=1,
         created_by_id=actor.id,
-        # Copying an invoice of a customer who has since become inactive is allowed.
+        # Copying a document of a customer who has since become inactive is allowed.
         customer_id=source.customer_id if source else None,
     )
     _write(session, company, invoice, data)
@@ -375,6 +252,7 @@ def delete_draft(
     if invoice.status not in EDITABLE:
         raise AppError(409, "wrong_status", "Only a draft can be deleted.")
     record(session, "invoice.deleted", company, invoice, actor, ip)
+    _release_quotation(session, invoice)
     session.delete(invoice)
     session.commit()
 
@@ -416,24 +294,17 @@ def approve(
 
     # A tax rate may have been added or removed since the draft was saved.
     data = _as_input(invoice, invoice.issue_date, invoice.due_date)
-    shown = (invoice.subtotal, invoice.discount_total, invoice.tax_total, invoice.total)
+    shown = documents.totals_of(invoice)
     _write(session, company, invoice, data)
-    if shown != (invoice.subtotal, invoice.discount_total, invoice.tax_total, invoice.total):
+    if shown != documents.totals_of(invoice):
         invoice.version += 1
         record(session, "invoice.recalculated", company, invoice, actor, ip)
         session.commit()
-        raise AppError(
-            409,
-            "totals_changed",
-            "The tax rate has changed since this was saved, so the totals are now different. "
-            "Check them and approve again.",
-        )
+        raise documents.totals_changed()
     # The new lines must be saved while the invoice is still open.
     session.flush()
 
-    invoice.seller = seller_of(invoice, company)
-    invoice.buyer = buyer_of(invoice)
-    invoice.design = design_of(session, invoice, company)
+    documents.freeze(session, company, invoice)
     invoice.number = doc_settings.take_number(session, company.id, invoice.kind)
     invoice.finalized_at = datetime.now(UTC)
     invoice.finalized_by_id = actor.id
@@ -464,6 +335,7 @@ def cancel(
         raise AppError(
             409, "has_transactions", "This invoice has a payment or credit note. Use a credit note."
         )
+    _release_quotation(session, invoice)
     invoice.cancelled_at = datetime.now(UTC)
     invoice.cancel_reason = reason
     details = {"reason": reason}
@@ -480,6 +352,41 @@ def duplicate(
     session.commit()
     session.refresh(copy)
     return copy
+
+
+def new_from_quotation(
+    session: Session, company: Company, quotation: Quotation, actor: User, ip: str
+) -> Invoice:
+    """A draft with the quoted content, dated today. Does not commit."""
+    today = get_settings().today()
+    settings = doc_settings.read(session, company)
+    due_date = today + timedelta(days=settings.due_days) if settings.due_days is not None else None
+    data = InvoiceWrite(
+        **documents.content_of(quotation),
+        issue_date=today,
+        due_date=due_date,
+        po_number=quotation.po_number,
+        payment_terms=settings.payment_terms,
+    )
+    draft = _new_draft(session, company, data, actor, quotation)
+    draft.quotation_id = quotation.id
+    details = {"quotation": quotation.number}
+    record(session, "invoice.created", company, draft, actor, ip, details)
+    return draft
+
+
+def _release_quotation(session: Session, invoice: Invoice) -> None:
+    """Let an accepted quotation be converted again once its invoice is gone."""
+    if invoice.quotation_id is None:
+        return
+    quotation = session.scalars(
+        select(Quotation)
+        .where(Quotation.company_id == invoice.company_id, Quotation.id == invoice.quotation_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    ).one()
+    quotation.status = "accepted"
+    quotation.version += 1
 
 
 def new_correction(
@@ -502,26 +409,11 @@ def _as_input_today(source: Invoice) -> InvoiceWrite:
 
 def _as_input(invoice: Invoice, issue_date: date, due_date: date | None) -> InvoiceWrite:
     return InvoiceWrite(
-        kind=invoice.kind,
+        **documents.content_of(invoice),
         issue_date=issue_date,
         due_date=due_date,
-        prices_include_tax=invoice.prices_include_tax,
-        customer_id=invoice.customer_id,
         po_number=invoice.po_number,
         payment_terms=invoice.payment_terms,
-        notes=invoice.notes,
-        items=[
-            {
-                "product_id": item.product_id,
-                "description": item.description,
-                "quantity": item.quantity,
-                "unit": item.unit,
-                "unit_price": item.unit_price,
-                "discount": item.discount,
-                "tax_category": item.tax_category or "standard",
-            }
-            for item in invoice.items
-        ],
     )
 
 
@@ -542,21 +434,12 @@ def open_for(
     company: Company,
     invoice_id: uuid.UUID,
     version: int,
-    statuses: Sequence[str],
+    statuses: tuple[str, ...],
     action: str,
 ) -> Invoice:
     """Lock the invoice and check it is still what the user was looking at."""
     invoice = get(session, company, invoice_id, lock=True)
-    if invoice.status not in statuses:
-        raise AppError(
-            409,
-            "wrong_status",
-            f"This invoice cannot be {action} because it is {invoice.status.replace('_', ' ')}.",
-        )
-    if invoice.version != version:
-        raise AppError(
-            409, "version_conflict", "Someone changed this invoice. Reload it and check again."
-        )
+    documents.check_open(invoice, version, statuses, action, "invoice")
     return invoice
 
 

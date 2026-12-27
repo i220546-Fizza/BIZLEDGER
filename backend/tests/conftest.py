@@ -27,6 +27,7 @@ from app.db.migrations import alembic_config  # noqa: E402
 from app.db.session import get_engine  # noqa: E402
 from app.main import app  # noqa: E402
 from tests.factory import World  # noqa: E402
+from tests.office import Office  # noqa: E402
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -69,6 +70,11 @@ def client():
 @pytest.fixture
 def world(session, client):
     return World(session, client)
+
+
+@pytest.fixture
+def office(world):
+    return Office(world)
 
 
 @pytest.fixture(autouse=True)

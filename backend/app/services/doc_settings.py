@@ -15,6 +15,7 @@ from app.models import (
     CreditNote,
     DocumentSequence,
     Invoice,
+    Quotation,
     TaxRate,
     User,
 )
@@ -29,8 +30,15 @@ DEFAULTS = DocumentSettings(
     prices_include_tax=False,
     payment_terms=None,
     due_days=None,
+    quotation_terms=None,
+    quotation_valid_days=None,
 )
-DEFAULT_PREFIXES = {"sales_tax": "ST-", "non_tax": "NT-", "credit_note": "CN-"}
+DEFAULT_PREFIXES = {
+    "sales_tax": "ST-",
+    "non_tax": "NT-",
+    "credit_note": "CN-",
+    "quotation": "QT-",
+}
 CATEGORY_NAMES = {"standard": "Standard rate", "reduced": "Reduced rate"}
 
 
@@ -206,5 +214,5 @@ def _is_used(session: Session, company_id: uuid.UUID, number: str) -> bool:
         session.scalar(
             select(model.id).where(model.company_id == company_id, model.number == number)
         )
-        for model in (Invoice, CreditNote)
+        for model in (Invoice, CreditNote, Quotation)
     )

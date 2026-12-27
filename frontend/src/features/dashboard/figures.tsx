@@ -1,9 +1,9 @@
 import { formatMoney } from '@/lib/money'
 import type { Dashboard } from './use-dashboard'
 
-type Figure = { label: string; value: string | null; hint?: string; parts?: [string, number][] }
+type Figure = { label: string; value: string; hint?: string; parts?: [string, number][] }
 
-/** The headline figures. Quotations stay blank until their module exists. */
+/** The headline figures. */
 export function Figures({ data }: { data: Dashboard }) {
   const figures: Figure[] = [
     {
@@ -27,7 +27,16 @@ export function Figures({ data }: { data: Dashboard }) {
         ['Overdue', data.overdue],
       ],
     },
-    { label: 'Quotations', value: null, hint: 'Added in Milestone 5' },
+    {
+      label: 'Issued quotations',
+      value: String(data.quotations.issued),
+      parts: [
+        ['Waiting for an answer', data.quotations.open],
+        ['Accepted', data.quotations.accepted],
+        ['Rejected', data.quotations.rejected],
+        ['Expired', data.quotations.expired],
+      ],
+    },
   ]
   return (
     <dl className="grid grid-cols-1 gap-px overflow-hidden rounded-lg border bg-border sm:grid-cols-2 xl:grid-cols-4">
@@ -35,12 +44,7 @@ export function Figures({ data }: { data: Dashboard }) {
         <div key={label} className="bg-card px-4 py-4">
           <dt className="text-sm text-muted-foreground">{label}</dt>
           <dd className="mt-1 text-2xl font-semibold break-words tabular-nums">
-            {value ?? (
-              <>
-                <span aria-hidden>–</span>
-                <span className="sr-only">No data yet</span>
-              </>
-            )}
+            {value}
           </dd>
           {hint && <dd className="mt-1 text-xs text-muted-foreground">{hint}</dd>}
           {parts && (

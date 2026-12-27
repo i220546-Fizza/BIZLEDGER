@@ -7,6 +7,7 @@ from app.models.company import Company
 from app.models.customer import Customer
 from app.models.invoice import CreditNote, CreditNoteItem, Invoice, InvoiceItem
 from app.models.product import Category, Product
+from app.models.quotation import Quotation, QuotationItem
 from app.models.settings import CompanySettings, DocumentSequence, TaxRate
 from app.models.user import User
 
@@ -26,6 +27,8 @@ __all__ = [
     "PasswordToken",
     "Permission",
     "Product",
+    "Quotation",
+    "QuotationItem",
     "RateLimit",
     "Role",
     "RolePermission",

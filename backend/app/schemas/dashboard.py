@@ -24,6 +24,18 @@ class RecentInvoice(InvoiceSummary):
     company_name: str
 
 
+class QuotationCounts(BaseModel):
+    """Drafts are left out."""
+
+    issued: int
+    # Still waiting for an answer.
+    open: int
+    # Including those already converted to an invoice.
+    accepted: int
+    rejected: int
+    expired: int
+
+
 class DashboardRead(BaseModel):
     """Approved invoices only. Cancelled ones are left out and credit notes taken off."""
 
@@ -39,6 +51,7 @@ class DashboardRead(BaseModel):
     credited: int
     # Also counted as unpaid or partially paid.
     overdue: int
+    quotations: QuotationCounts
     months: list[MonthSales]
     top_customers: list[CustomerSales]
     recent_invoices: list[RecentInvoice]

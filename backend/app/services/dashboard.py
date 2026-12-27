@@ -4,16 +4,28 @@ from sqlalchemy import Date, cast, func, select
 from sqlalchemy.orm import Session, joinedload
 
 from app.core.config import get_settings
-from app.models import Company, CreditNote, Customer, Invoice
-from app.schemas.dashboard import CustomerSales, DashboardRead, MonthSales, RecentInvoice
+from app.models import Company, CreditNote, Customer, Invoice, Quotation
+from app.schemas.dashboard import (
+    CustomerSales,
+    DashboardRead,
+    MonthSales,
+    QuotationCounts,
+    RecentInvoice,
+)
 from app.services.amounts import ZERO
 from app.services.invoices import is_overdue, summarise
+from app.services.quotations import is_expired
 
 MONTHS = 12
 
 
-def read(session: Session, companies: list[Company]) -> DashboardRead:
-    """Figures over the given companies. The caller has checked access to each."""
+def read(
+    session: Session, companies: list[Company], quoting_companies: list[Company]
+) -> DashboardRead:
+    """Sales over the first companies and quotations over the second.
+
+    The caller has checked that the user may see each of them.
+    """
     ids = [company.id for company in companies]
     names = {company.id: company.name for company in companies}
     today = get_settings().today()
@@ -92,6 +104,7 @@ def read(session: Session, companies: list[Company]) -> DashboardRead:
         unpaid=totals.unpaid,
         credited=totals.credited,
         overdue=totals.overdue,
+        quotations=_count_quotations(session, quoting_companies, today),
         months=[MonthSales(month=start, amount=by_month.get(start, ZERO)) for start in months],
         top_customers=[
             CustomerSales(company_id=company_id, customer_id=customer_id, name=name, amount=amount)
@@ -106,6 +119,27 @@ def read(session: Session, companies: list[Company]) -> DashboardRead:
             for invoice in recent
         ],
     )
+
+
+def _count_quotations(session: Session, companies: list[Company], today: date) -> QuotationCounts:
+    expired = is_expired(today)
+
+    def count(*conditions):
+        return func.count().filter(*conditions)
+
+    row = session.execute(
+        select(
+            func.count().label("issued"),
+            count(Quotation.status == "sent", ~expired).label("open"),
+            count(Quotation.status.in_(("accepted", "converted"))).label("accepted"),
+            count(Quotation.status == "rejected").label("rejected"),
+            count(expired).label("expired"),
+        ).where(
+            Quotation.company_id.in_([company.id for company in companies]),
+            Quotation.issued_at.is_not(None),
+        )
+    ).one()
+    return QuotationCounts(**row._mapping)
 
 
 def _months_back(day: date, count: int) -> date:

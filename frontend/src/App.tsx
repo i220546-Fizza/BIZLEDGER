@@ -17,16 +17,13 @@ import { LoginPage } from '@/pages/login-page'
 import { NotFoundPage } from '@/pages/not-found-page'
 import { PlannedPage } from '@/pages/planned-page'
 import { ProductsPage } from '@/pages/products-page'
+import { QuotationEditPage } from '@/pages/quotation-edit-page'
+import { QuotationPage } from '@/pages/quotation-page'
+import { QuotationsPage } from '@/pages/quotations-page'
 import { SetPasswordPage } from '@/pages/set-password-page'
 import { SettingsPage } from '@/pages/settings-page'
 
 const PLANNED = [
-  {
-    path: 'quotations',
-    title: 'Quotations',
-    milestone: 5,
-    scope: 'Quotations with PDF, and conversion of accepted quotations into invoices.',
-  },
   {
     path: 'payments',
     title: 'Payments',
@@ -62,6 +59,10 @@ export function App() {
           <Route path="invoices/new" element={<InvoiceEditPage />} />
           <Route path="invoices/:invoiceId" element={<InvoicePage />} />
           <Route path="invoices/:invoiceId/edit" element={<InvoiceEditPage />} />
+          <Route path="quotations" element={<QuotationsPage />} />
+          <Route path="quotations/new" element={<QuotationEditPage />} />
+          <Route path="quotations/:quotationId" element={<QuotationPage />} />
+          <Route path="quotations/:quotationId/edit" element={<QuotationEditPage />} />
           <Route path="customers" element={<CustomersPage />} />
           <Route path="customers/new" element={<CustomerPage />} />
           <Route path="customers/:customerId" element={<CustomerPage />} />

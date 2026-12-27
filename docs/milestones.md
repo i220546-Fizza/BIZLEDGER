@@ -31,7 +31,7 @@ Known limits:
 
 Known limits:
 
-- A customer's quotations, payments and ledger appear with Milestones 5 and 6.
+- A customer's payments and ledger appear with Milestone 6.
 - There is no import from Excel or CSV.
 
 ## 4. Invoices and PDFs: complete
@@ -51,8 +51,22 @@ Known limits:
 - Partially paid and Paid appear with payments in Milestone 6.
 - The PDF font covers Latin, Greek and Cyrillic letters. Urdu text does not print yet.
 
+## 5. Quotations: complete
+
+- Quotations with items, discounts, tax, terms, notes and a valid-until date
+- Draft, sent, accepted, rejected, expired and converted, with history
+- Own numbering, default terms and validity for each company
+- PDF to view, print and download
+- One-time conversion into an invoice draft that keeps the quotation's number
+- Quotations on the customer page and counts on the dashboard
+
+Known limits:
+
+- Emailing a quotation comes with company email in Milestone 6. Until then,
+  download the PDF and send it yourself.
+- The conversion rate report comes with the other reports in Milestone 6.
+
 ## Pending
 
-5. Quotations and conversion to invoices
 6. Payments, company email, reports, payment figures on the dashboard
 7. Full security review, HTTPS, backups, deployment

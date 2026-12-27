@@ -1,28 +1,25 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useEffect, useState } from 'react'
-import { FormProvider, useForm, useWatch } from 'react-hook-form'
+import { useState } from 'react'
+import { FormProvider, useForm } from 'react-hook-form'
 import { useNavigate } from 'react-router'
 import { Notice } from '@/components/notice'
 import { Button } from '@/components/ui/button'
 import { Field } from '@/components/ui/field'
 import { Input, NativeSelect, Textarea } from '@/components/ui/input'
+import { CustomerField, PricesIncludeTax } from '@/features/documents/form-fields'
+import { LineItems } from '@/features/documents/line-items'
+import { LiveTotals } from '@/features/documents/live-totals'
 import type { DocumentSettings } from '@/features/settings/use-settings'
 import { errorMessage } from '@/lib/api'
 import { addDays } from '@/lib/dates'
 import {
-  amountsSchema,
   invoiceSchema,
   newInvoice,
   valuesOf,
   type InvoiceBody,
   type InvoiceValues,
 } from './invoice-schema'
-import { LineItems } from './line-items'
-import { CustomerPicker } from './pickers'
-import { TotalsList } from './totals-list'
-import { KINDS, useCalculation, useSaveInvoice, type Invoice } from './use-invoices'
-
-const TYPING_PAUSE_MS = 350
+import { KINDS, useSaveInvoice, type Invoice } from './use-invoices'
 
 /** Writes a new draft, or changes an existing one. */
 export function InvoiceForm({
@@ -38,15 +35,12 @@ export function InvoiceForm({
   const save = useSaveInvoice(companyId, invoice?.id)
   // The version this form started from, even if the invoice is fetched again meanwhile.
   const [version] = useState(invoice?.version)
-  const [customerName, setCustomerName] = useState(invoice?.customer_name)
-  const [picking, setPicking] = useState(false)
   const form = useForm<InvoiceValues, unknown, InvoiceBody>({
     resolver: zodResolver(invoiceSchema),
     defaultValues: invoice ? valuesOf(invoice) : newInvoice(settings),
   })
-  const { register, handleSubmit, setValue, getFieldState, control, formState } = form
+  const { register, handleSubmit, setValue, getFieldState, formState } = form
   const { errors } = formState
-  const isTaxed = useWatch({ control, name: 'kind' }) === 'sales_tax'
 
   const submit = handleSubmit(async (values) => {
     try {
@@ -70,19 +64,11 @@ export function InvoiceForm({
               ))}
             </NativeSelect>
           </Field>
-          <Field
-            label="Customer"
-            error={errors.customer_id?.message}
+          <CustomerField
+            companyId={companyId}
+            name={invoice?.customer_name}
             className="lg:col-span-2"
-          >
-            <button
-              type="button"
-              className="h-9 w-full truncate rounded-md border border-input px-3 text-left text-sm outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/25 aria-invalid:border-destructive"
-              onClick={() => setPicking(true)}
-            >
-              {customerName ?? <span className="text-muted-foreground">Choose a customer</span>}
-            </button>
-          </Field>
+          />
           <Field label="Invoice date" error={errors.issue_date?.message}>
             <Input
               type="date"
@@ -103,16 +89,7 @@ export function InvoiceForm({
           <Field label="PO number (optional)" error={errors.po_number?.message}>
             <Input {...register('po_number')} />
           </Field>
-          {isTaxed && (
-            <label className="flex items-center gap-2 text-sm sm:col-span-2 lg:col-span-3">
-              <input
-                type="checkbox"
-                className="size-4 accent-primary"
-                {...register('prices_include_tax')}
-              />
-              Prices already include sales tax
-            </label>
-          )}
+          <PricesIncludeTax />
         </section>
 
         <LineItems companyId={companyId} />
@@ -130,7 +107,7 @@ export function InvoiceForm({
               <Textarea {...register('notes')} />
             </Field>
           </div>
-          <LiveTotals companyId={companyId} />
+          <LiveTotals companyId={companyId} resource="invoices" />
         </section>
 
         {save.error && <Notice tone="problem">{errorMessage(save.error)}</Notice>}
@@ -143,55 +120,6 @@ export function InvoiceForm({
           </Button>
         </div>
       </form>
-      <CustomerPicker
-        companyId={companyId}
-        open={picking}
-        onClose={() => setPicking(false)}
-        onPick={(customer) => {
-          setCustomerName(customer.business_name ?? customer.name)
-          setValue('customer_id', customer.id, { shouldDirty: true, shouldValidate: true })
-          setPicking(false)
-        }}
-      />
     </FormProvider>
-  )
-}
-
-/** Totals from the server, refreshed after a pause in typing. */
-function LiveTotals({ companyId }: { companyId: string }) {
-  const [kind, issue_date, prices_include_tax, items] = useWatch<
-    InvoiceValues,
-    ['kind', 'issue_date', 'prices_include_tax', 'items']
-  >({ name: ['kind', 'issue_date', 'prices_include_tax', 'items'] })
-  // Compared as text, so typing in an unrelated field does not start another request.
-  const current = JSON.stringify({ kind, issue_date, prices_include_tax, items })
-  const [settled, setSettled] = useState(current)
-  useEffect(() => {
-    const timer = setTimeout(() => setSettled(current), TYPING_PAUSE_MS)
-    return () => clearTimeout(timer)
-  }, [current])
-
-  const parsed = amountsSchema.safeParse(JSON.parse(settled))
-  const { data, error, isPlaceholderData } = useCalculation(
-    companyId,
-    parsed.success ? parsed.data : null,
-  )
-  const isCurrent = parsed.success && settled === current && !isPlaceholderData
-
-  return (
-    <div aria-live="polite">
-      {error && parsed.success && <Notice tone="problem">{errorMessage(error)}</Notice>}
-      {data && parsed.success && !error ? (
-        <div className={isCurrent ? undefined : 'opacity-50'}>
-          <TotalsList totals={data} isTaxed={kind === 'sales_tax'} />
-        </div>
-      ) : (
-        !error && (
-          <p className="text-sm text-muted-foreground lg:text-right">
-            Totals appear once each item has a description, quantity and price.
-          </p>
-        )
-      )}
-    </div>
   )
 }
