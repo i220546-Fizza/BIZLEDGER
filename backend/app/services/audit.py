@@ -37,6 +37,21 @@ def record(
     )
 
 
+def apply_changes(row: Any, values: dict[str, Any]) -> dict[str, Any]:
+    """Set new values on a row and return what changed, ready for `details`."""
+
+    def plain(value: Any) -> Any:
+        return value if value is None or isinstance(value, bool | str) else str(value)
+
+    changes = {}
+    for field, value in values.items():
+        old = getattr(row, field)
+        if old != value:
+            changes[field] = {"from": plain(old), "to": plain(value)}
+            setattr(row, field, value)
+    return changes
+
+
 def list_entries(
     session: Session, *, company_id: uuid.UUID | None, before: uuid.UUID | None
 ) -> AuditLogPage:

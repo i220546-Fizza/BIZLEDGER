@@ -13,3 +13,7 @@ class Perm(StrEnum):
     EMPLOYEES_VIEW = "employees.view"
     EMPLOYEES_MANAGE = "employees.manage"
     AUDIT_VIEW = "audit.view"
+    CUSTOMERS_VIEW = "customers.view"
+    CUSTOMERS_MANAGE = "customers.manage"
+    PRODUCTS_VIEW = "products.view"
+    PRODUCTS_MANAGE = "products.manage"

@@ -55,3 +55,8 @@ against a Zod schema before use. Design tokens are CSS variables in
 | Logos are re-encoded as PNG in `storage/` | An upload can never be served as anything but an image |
 | Database host port is 5433 | Avoids another PostgreSQL on 5432 |
 | Redis, Celery and ReportLab are not installed yet | Each is added by the milestone that first uses it |
+| Customers and products are deactivated, never deleted | Invoices and quotations will refer to them |
+| Money is `NUMERIC(14,2)` and travels as text in JSON | Floats cannot hold every amount exactly |
+| A product has a tax category (standard, reduced, zero-rated, exempt), not a rate | Rates are set per company and date in Milestone 4, never hardcoded |
+| A blank default price means the price is agreed for each job | Common in printing |
+| SKUs are optional, and unique within a company regardless of letter case | Not every company uses them |

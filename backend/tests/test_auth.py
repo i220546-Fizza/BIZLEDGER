@@ -3,10 +3,12 @@ from datetime import UTC, datetime, timedelta
 
 import jwt
 import pytest
+from argon2 import Type, extract_parameters
 from sqlalchemy import select, update
 
 from app.core.config import get_settings
-from app.models import AuthSession, PasswordToken, RateLimit, User
+from app.core.security import hash_password
+from app.models import AuthSession, PasswordToken, RateLimit
 from app.services import email, passwords
 from tests.factory import PASSWORD
 
@@ -279,6 +281,9 @@ def test_change_password_keeps_only_this_session(world):
     assert world.client.get(ME, headers=other_device).status_code == 401
 
 
-def test_passwords_are_stored_with_argon2(world):
-    world.user("ali@example.com")
-    assert world.session.scalar(select(User.password_hash)).startswith("$argon2id$")
+def test_passwords_are_stored_with_argon2id_at_full_strength():
+    parameters = extract_parameters(hash_password(PASSWORD))
+    assert parameters.type is Type.ID
+    # At least the OWASP minimum of 19 MiB and 2 passes.
+    assert parameters.memory_cost >= 19 * 1024
+    assert parameters.time_cost >= 2

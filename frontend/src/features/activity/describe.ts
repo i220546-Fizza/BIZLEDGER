@@ -19,6 +19,13 @@ const ACTIONS: Record<string, string> = {
   'employee.activated': 'Access activated',
   'employee.deactivated': 'Access deactivated',
   'employee.password_link_created': 'Password link created',
+  'customer.created': 'Customer added',
+  'customer.updated': 'Customer changed',
+  'product.created': 'Product added',
+  'product.updated': 'Product changed',
+  'category.created': 'Category added',
+  'category.renamed': 'Category renamed',
+  'category.deleted': 'Category deleted',
   'account.activated': 'Account activated',
   'account.deactivated': 'Account deactivated',
   'account.super_admin_created': 'Super admin created on the server',
@@ -35,9 +42,28 @@ const FIELDS: Record<string, string> = {
   cnic: 'CNIC',
   bank_details: 'Bank details',
   role: 'Role',
+  business_name: 'Business name',
+  contact_person: 'Contact person',
+  billing_address: 'Billing address',
+  shipping_address: 'Shipping address',
+  notes: 'Notes',
+  is_active: 'Active',
+  kind: 'Type',
+  sku: 'SKU',
+  description: 'Description',
+  category: 'Category',
+  unit: 'Unit',
+  default_price: 'Default price',
+  tax_category: 'Tax category',
 }
 
-const change = z.object({ from: z.string().nullable(), to: z.string().nullable() })
+const value = z.union([z.string(), z.boolean()]).nullable()
+const change = z.object({ from: value, to: value })
+
+function show(item: z.infer<typeof value>): string {
+  if (typeof item === 'boolean') return item ? 'yes' : 'no'
+  return item ?? 'blank'
+}
 
 export function describeAction(action: string): string {
   return ACTIONS[action] ?? action
@@ -45,12 +71,12 @@ export function describeAction(action: string): string {
 
 /** One line for each detail, such as "Phone: blank → 051-000". */
 export function describeDetails(details: Record<string, unknown>): string[] {
-  return Object.entries(details).map(([field, value]) => {
+  return Object.entries(details).map(([field, detail]) => {
     const label = FIELDS[field] ?? field
-    const parsed = change.safeParse(value)
+    const parsed = change.safeParse(detail)
     if (parsed.success) {
-      return `${label}: ${parsed.data.from ?? 'blank'} → ${parsed.data.to ?? 'blank'}`
+      return `${label}: ${show(parsed.data.from)} → ${show(parsed.data.to)}`
     }
-    return `${label}: ${String(value)}`
+    return `${label}: ${String(detail)}`
   })
 }

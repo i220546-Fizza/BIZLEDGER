@@ -3,9 +3,9 @@
 Invoicing, quotations and business records for more than one company, starting
 with Everfine Printers and Hashir Associates.
 
-**Status: Milestones 1 and 2 are complete:** the foundation, sign-in, company
-profiles, employees and permissions. Customers, invoices and the other modules
-are not built yet. See [docs/milestones.md](docs/milestones.md).
+**Status: Milestones 1 to 3 are complete:** sign-in, company profiles, employees
+and permissions, customers, products and services. Quotations, invoices,
+payments and reports are not built yet. See [docs/milestones.md](docs/milestones.md).
 
 > Docker Compose opens BizLedger on this computer only (`127.0.0.1`). Putting it
 > on a network or the internet needs HTTPS and `ENVIRONMENT=production`, which
@@ -24,7 +24,7 @@ $id = { [guid]::NewGuid().ToString('N') }
 ```
 
 Do not run this again later: PostgreSQL keeps the first password it was given.
-If you already ran Milestone 1, follow [Upgrade](#upgrade-from-milestone-1) instead.
+If you already ran an earlier milestone, follow [Upgrade](#upgrade-from-an-earlier-milestone) instead.
 
 **2. Start everything**
 
@@ -65,24 +65,26 @@ docker compose down
 `docker compose down -v` also deletes the database. Use it only when you want to
 lose all data.
 
-## Upgrade from Milestone 1
+## Upgrade from an earlier milestone
 
 Run this in the folder that contains the old `BizLedger` folder and the new zip.
-It keeps your database.
+It keeps your database, settings and logos.
 
 ```powershell
 cd BizLedger
 docker compose down
 cd ..
-Rename-Item BizLedger BizLedger-milestone-1
-Expand-Archive .\BizLedger-milestone-2.zip -DestinationPath .
-Copy-Item BizLedger-milestone-1\.env BizLedger\.env
+Rename-Item BizLedger BizLedger-old
+Expand-Archive .\BizLedger-milestone-3.zip -DestinationPath .
+Copy-Item BizLedger-old\.env BizLedger\.env
+Copy-Item BizLedger-old\storage\* BizLedger\storage -Recurse -Force
 cd BizLedger
-Add-Content .env "JWT_SECRET=$([guid]::NewGuid().ToString('N'))$([guid]::NewGuid().ToString('N'))" -Encoding ascii
+if (-not (Select-String -Path .env -Pattern '^JWT_SECRET=.' -Quiet)) { Add-Content .env "JWT_SECRET=$([guid]::NewGuid().ToString('N'))$([guid]::NewGuid().ToString('N'))" -Encoding ascii }
 docker compose up --build -d --wait
 ```
 
-Then continue with step 3 above.
+If you come from Milestone 1, continue with step 3 above to create your account.
+Delete `BizLedger-old` once everything works.
 
 ## People and passwords
 

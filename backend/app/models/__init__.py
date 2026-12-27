@@ -4,15 +4,20 @@ from app.models.access import CompanyMember, Permission, Role, RolePermission
 from app.models.audit import AuditLog
 from app.models.auth import AuthSession, PasswordToken, RateLimit
 from app.models.company import Company
+from app.models.customer import Customer
+from app.models.product import Category, Product
 from app.models.user import User
 
 __all__ = [
     "AuditLog",
     "AuthSession",
+    "Category",
     "Company",
     "CompanyMember",
+    "Customer",
     "PasswordToken",
     "Permission",
+    "Product",
     "RateLimit",
     "Role",
     "RolePermission",

@@ -9,8 +9,12 @@ const ADMIN_PERMISSIONS = [
   'audit.view',
   'company.edit',
   'company.view',
+  'customers.manage',
+  'customers.view',
   'employees.manage',
   'employees.view',
+  'products.manage',
+  'products.view',
 ]
 export const EVERFINE = {
   id: '7d0f3a52-9d0b-4c53-8a35-5f8b8d1f0a01',
@@ -27,7 +31,7 @@ export const HASHIR = {
   slug: 'hashir-associates',
   is_active: true,
   role: 'Viewer',
-  permissions: ['company.view'],
+  permissions: ['company.view', 'customers.view', 'products.view'],
   missing_details: [],
 }
 export const EVERFINE_DETAILS = {

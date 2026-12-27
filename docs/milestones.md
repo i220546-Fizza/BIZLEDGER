@@ -21,14 +21,22 @@
 
 Known limits:
 
-- Manager, Accountant, Sales Employee and Viewer differ little so far, because
-  the records they work with do not exist yet.
 - Names and email addresses of people cannot be edited yet.
 - The company switcher has no business records to filter on the dashboard.
 
+## 3. Customers and products: complete
+
+- Customers with addresses, tax numbers and notes: add, edit, deactivate, search
+- Products and services with categories, units, default prices and tax categories
+- Permissions for both, activity entries, and paging on every list
+
+Known limits:
+
+- A customer's documents, balance and ledger appear with Milestones 4 to 6.
+- There is no import from Excel or CSV.
+
 ## Pending
 
-3. Customers and products
 4. Tax rules, invoices, approval, credit notes, invoice PDF
 5. Quotations and conversion to invoices
 6. Payments, company email, reports, live dashboard figures

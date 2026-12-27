@@ -8,6 +8,10 @@ export type Permission =
   | 'employees.view'
   | 'employees.manage'
   | 'audit.view'
+  | 'customers.view'
+  | 'customers.manage'
+  | 'products.view'
+  | 'products.manage'
 
 const companySummarySchema = z.object({
   id: z.uuid(),

@@ -7,8 +7,10 @@ is covered without anyone having to remember it here.
 import uuid
 
 import pytest
+from sqlalchemy.exc import IntegrityError
 
 from app.main import app
+from app.models import Category, Product
 
 PUBLIC = {
     ("get", "/api/v1/health"),
@@ -25,7 +27,7 @@ COMPANY_ROUTES = [route for route in ROUTES if "{company_id}" in route[1]]
 
 def fill(path: str, company_id) -> str:
     path = path.replace("{company_id}", str(company_id))
-    for name in ("{employee_id}", "{user_id}"):
+    for name in ("{employee_id}", "{user_id}", "{customer_id}", "{product_id}", "{category_id}"):
         path = path.replace(name, str(uuid.uuid4()))
     assert "{" not in path, "Teach fill() about the new path parameter"
     return path
@@ -35,7 +37,15 @@ def body_for(method: str, path: str) -> dict:
     """A valid body, so the request is refused for access and not for its content."""
     if path.endswith("/logo") and method == "put":
         return {"files": {"file": ("logo.png", b"x")}}
+    product = {"kind": "product", "name": "X", "tax_category": "standard"}
+    company = "/api/v1/companies/{company_id}"
     bodies = {
+        ("post", f"{company}/customers"): {"name": "X"},
+        ("patch", f"{company}/customers/{{customer_id}}"): {"name": "X"},
+        ("post", f"{company}/products"): product,
+        ("patch", f"{company}/products/{{product_id}}"): product,
+        ("post", f"{company}/categories"): {"name": "X"},
+        ("patch", f"{company}/categories/{{category_id}}"): {"name": "X"},
         ("post", "/api/v1/companies"): {"name": "New"},
         ("patch", "/api/v1/companies/{company_id}"): {"phone": "1"},
         ("put", "/api/v1/companies/{company_id}/status"): {"is_active": False},
@@ -55,7 +65,7 @@ def body_for(method: str, path: str) -> dict:
 
 
 def test_there_are_company_routes_to_check():
-    assert len(COMPANY_ROUTES) >= 11
+    assert len(COMPANY_ROUTES) >= 22
 
 
 @pytest.mark.parametrize(("method", "path"), sorted(set(ROUTES) - PUBLIC))
@@ -127,6 +137,54 @@ def test_employee_id_from_another_company_is_not_found(world):
     assert world.client.post(f"{url}/password-link", headers=headers).status_code == 404
     world.session.refresh(other)
     assert other.is_active
+
+
+def test_records_of_another_company_are_not_found(world):
+    """Ids from Hashir, used in the URL of Everfine by an Everfine admin."""
+    headers = world.person("admin@example.com", world.everfine, "company_admin")
+    owner = world.super_admin()
+    theirs = f"/api/v1/companies/{world.hashir.id}"
+    ours = f"/api/v1/companies/{world.everfine.id}"
+    product = {"kind": "product", "name": "Theirs", "tax_category": "standard"}
+    for path, body in (
+        ("customers", {"name": "Theirs"}),
+        ("products", product),
+        ("categories", {"name": "Theirs"}),
+    ):
+        made = world.client.post(f"{theirs}/{path}", headers=owner, json=body)
+        assert made.status_code == 201
+        url = f"{ours}/{path}/{made.json()['id']}"
+        change = {"name": "Changed"}
+        assert world.client.patch(url, headers=headers, json=change).status_code == 404
+        if path == "categories":
+            assert world.client.delete(url, headers=headers).status_code == 404
+            # Nor can it be attached to one of our own products.
+            mixed = product | {"category_id": made.json()["id"]}
+            response = world.client.post(f"{ours}/products", headers=headers, json=mixed)
+            assert response.status_code == 404
+        else:
+            assert world.client.get(url, headers=headers).status_code == 404
+        listed = world.client.get(f"{ours}/{path}", headers=headers, params={"search": "Theirs"})
+        assert "Theirs" not in listed.text
+        assert "Theirs" in world.client.get(f"{theirs}/{path}", headers=owner).text
+
+
+def test_database_itself_refuses_a_category_from_another_company(world):
+    category = Category(id=uuid.uuid4(), company_id=world.hashir.id, name="Theirs")
+    world.session.add(category)
+    world.session.commit()
+    world.session.add(
+        Product(
+            company_id=world.everfine.id,
+            category_id=category.id,
+            kind="product",
+            name="Ours",
+            tax_category="standard",
+        )
+    )
+    with pytest.raises(IntegrityError):
+        world.session.flush()
+    world.session.rollback()
 
 
 def test_roles_are_separate_in_each_company(world):

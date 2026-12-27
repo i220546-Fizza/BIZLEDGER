@@ -1,9 +1,9 @@
 import uuid
 
-from pydantic import BaseModel, EmailStr, field_validator
+from pydantic import BaseModel, EmailStr
 
 from app.core.permissions import Perm
-from app.schemas.common import InputModel, Name, text
+from app.schemas.common import FormModel, InputModel, Name, text
 
 
 class CompanyCreate(InputModel):
@@ -14,7 +14,7 @@ class CompanyStatusUpdate(InputModel):
     is_active: bool
 
 
-class CompanyUpdate(InputModel):
+class CompanyUpdate(FormModel):
     """Only the fields that are sent change. An empty value clears a detail."""
 
     name: Name = ""
@@ -25,13 +25,6 @@ class CompanyUpdate(InputModel):
     strn: text(50) | None = None
     cnic: text(50) | None = None
     bank_details: text(1000) | None = None
-
-    @field_validator("*", mode="before")
-    @classmethod
-    def _blank_is_none(cls, value, info):
-        if info.field_name != "name" and isinstance(value, str) and not value.strip():
-            return None
-        return value
 
 
 class CompanySummary(BaseModel):

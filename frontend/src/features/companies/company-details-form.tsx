@@ -6,15 +6,14 @@ import { Button } from '@/components/ui/button'
 import { Field } from '@/components/ui/field'
 import { Input, Textarea } from '@/components/ui/input'
 import { errorMessage } from '@/lib/api'
+import { onlyChanged, optionalEmail, upTo } from '@/lib/forms'
 import { can, useUpdateCompany, type Company } from './use-companies'
-
-const upTo = (length: number) => z.string().trim().max(length, `Use at most ${length} characters.`)
 
 const schema = z.object({
   name: upTo(200).min(1, 'Enter the company name.'),
   address: upTo(1000),
   phone: upTo(50),
-  email: z.union([z.literal(''), z.email('Enter a valid email address.')]),
+  email: optionalEmail,
   ntn: upTo(50),
   strn: upTo(50),
   cnic: upTo(50),
@@ -45,12 +44,8 @@ export function CompanyDetailsForm({ company }: { company: Company }) {
   const { errors, isDirty, dirtyFields } = formState
 
   const submit = handleSubmit(async (values) => {
-    // Send only what changed, so two people editing do not undo each other.
-    const changed = Object.fromEntries(
-      Object.entries(values).filter(([name]) => dirtyFields[name as keyof Values]),
-    )
     try {
-      reset(valuesOf(await update.mutateAsync(changed)))
+      reset(valuesOf(await update.mutateAsync(onlyChanged(values, dirtyFields))))
     } catch {
       // Shown below from update.error.
     }

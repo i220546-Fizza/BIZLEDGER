@@ -65,12 +65,7 @@ def create(session: Session, name: str, actor: User, ip: str) -> Company:
 
 
 def update(session: Session, company: Company, data: CompanyUpdate, actor: User, ip: str) -> None:
-    changes = {}
-    for field, value in data.model_dump(exclude_unset=True).items():
-        old = getattr(company, field)
-        if old != value:
-            changes[field] = {"from": old, "to": value}
-            setattr(company, field, value)
+    changes = audit.apply_changes(company, data.model_dump(exclude_unset=True))
     if not changes:
         return
     audit.record(

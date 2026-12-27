@@ -1,12 +1,26 @@
 from typing import Annotated
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, StringConstraints
+from pydantic import AfterValidator, BaseModel, ConfigDict, StringConstraints, field_validator
 
 
 class InputModel(BaseModel):
     """Request body: unknown fields are rejected, so a typo is never ignored."""
 
     model_config = ConfigDict(extra="forbid")
+
+
+class FormModel(InputModel):
+    """A form where leaving a field empty clears it. Required fields then fail."""
+
+    @field_validator("*", mode="before")
+    @classmethod
+    def _blank_is_none(cls, value):
+        return None if isinstance(value, str) and not value.strip() else value
+
+
+class Page[T](BaseModel):
+    items: list[T]
+    total: int
 
 
 def _printable(value: str) -> str:

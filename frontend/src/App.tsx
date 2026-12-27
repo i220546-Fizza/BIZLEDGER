@@ -5,12 +5,15 @@ import { CompanyProvider } from '@/features/companies/company-provider'
 import { AccountPage } from '@/pages/account-page'
 import { CompaniesPage } from '@/pages/companies-page'
 import { CompanyPage } from '@/pages/company-page'
+import { CustomerPage } from '@/pages/customer-page'
+import { CustomersPage } from '@/pages/customers-page'
 import { DashboardPage } from '@/pages/dashboard-page'
 import { EmployeesPage } from '@/pages/employees-page'
 import { ForgotPasswordPage } from '@/pages/forgot-password-page'
 import { LoginPage } from '@/pages/login-page'
 import { NotFoundPage } from '@/pages/not-found-page'
 import { PlannedPage } from '@/pages/planned-page'
+import { ProductsPage } from '@/pages/products-page'
 import { SetPasswordPage } from '@/pages/set-password-page'
 import { SettingsPage } from '@/pages/settings-page'
 
@@ -32,18 +35,6 @@ const PLANNED = [
     title: 'Payments',
     milestone: 6,
     scope: 'Full and partial payments, receipts and outstanding balances.',
-  },
-  {
-    path: 'customers',
-    title: 'Customers',
-    milestone: 3,
-    scope: 'Customer records with tax numbers and addresses, kept separate for each company.',
-  },
-  {
-    path: 'products',
-    title: 'Products & Services',
-    milestone: 3,
-    scope: 'A catalogue for each company with units, default prices and tax categories.',
   },
   {
     path: 'reports',
@@ -70,6 +61,10 @@ export function App() {
           <Route index element={<DashboardPage />} />
           <Route path="companies" element={<CompaniesPage />} />
           <Route path="companies/:companyId" element={<CompanyPage />} />
+          <Route path="customers" element={<CustomersPage />} />
+          <Route path="customers/new" element={<CustomerPage />} />
+          <Route path="customers/:customerId" element={<CustomerPage />} />
+          <Route path="products" element={<ProductsPage />} />
           <Route path="employees" element={<EmployeesPage />} />
           <Route path="settings" element={<SettingsPage />} />
           <Route path="account" element={<AccountPage />} />
