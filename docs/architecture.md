@@ -65,4 +65,5 @@ against a Zod schema before use. Design tokens are CSS variables in
 | `BUSINESS_TIMEZONE` (Asia/Karachi) decides what "today" is | Servers run in UTC, which would date late-evening documents wrongly |
 
 Rules and their assumptions: [invoices](invoices.md), [quotations](quotations.md),
-[payments](payments.md), [email](email.md) and [reports](reports.md).
+[payments](payments.md), [email](email.md) and [reports](reports.md). On a server:
+[security](security.md), [backups](backups.md) and [deployment](deployment.md).

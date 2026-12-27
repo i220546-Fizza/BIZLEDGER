@@ -44,7 +44,8 @@ The Emails page is the log of the whole company. Each document also lists its ow
 ## Limits
 
 200 emails an hour for each company, and 5 addresses for each email. In production
-only ports 25, 465, 587 and 2525 can be used.
+only ports 25, 465, 587 and 2525 can be used, and only mail servers on the internet. If
+yours is on the server's own network, set `ALLOW_PRIVATE_MAIL_SERVERS=true` in `.env`.
 
 ## Assumptions to confirm
 

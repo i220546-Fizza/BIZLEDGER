@@ -76,6 +76,14 @@ Known limits:
 - Refunds are not recorded. A payment can be voided or left on account.
 - The report PDF has the same letters as the invoice PDF, so Urdu does not print yet.
 
-## Pending
+## 7. Testing, security and deployment: complete
 
-7. Full security review, HTTPS, backups, deployment
+- Security review of the whole application, with its findings fixed: see [security](security.md)
+- HTTPS setup for a server, with an automatic certificate: see [deployment](deployment.md)
+- Daily backups of the database and logos, and a tested restore: see [backups](backups.md)
+- The finished application compared with the brief: see [brief check](brief-check.md)
+
+Known limits:
+
+- Nothing is deployed. A public certificate can only be tested with a real domain.
+- Nothing was tested on a real Windows computer.

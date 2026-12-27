@@ -47,6 +47,11 @@ class Settings(BaseSettings):
 
     storage_dir: Path = REPO_ROOT / "storage"
 
+    # In production, company mailboxes may only use mail servers on the internet, so the
+    # form cannot reach other machines on the server's network. Set this when your
+    # mail server is on that network.
+    allow_private_mail_servers: bool = False
+
     # System email, used for password links. Blank host means email is off.
     smtp_host: str = ""
     smtp_port: int = 587

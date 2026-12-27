@@ -1,0 +1,11 @@
+# HTTPS for BizLedger. Caddy gets and renews the certificate for DOMAIN by itself,
+# and sends visitors from http to https.
+{$DOMAIN} {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+		-Via
+	}
+	reverse_proxy frontend:80
+}

@@ -1,0 +1,68 @@
+# Added to docker-compose.yml on a server. See docs/deployment.md.
+# In .env: COMPOSE_FILE=docker-compose.yml:docker-compose.production.yml
+
+x-hardened: &hardened
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: json-file
+    options: { max-size: 10m, max-file: "5" }
+
+x-app: &app
+  <<: *hardened
+  cap_drop: [ALL]
+  read_only: true
+  tmpfs: [/tmp]
+
+services:
+  # The only service that the internet can reach.
+  proxy:
+    <<: *hardened
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # Certificates. Keep this volume, or they are requested again each time.
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      frontend:
+        condition: service_started
+
+  frontend:
+    <<: *hardened
+    ports: !reset []
+    volumes:
+      - ./deploy/trusted-proxy.conf:/etc/nginx/trusted-proxy.conf:ro
+
+  migrate:
+    <<: *app
+    environment: &production_env
+      ENVIRONMENT: production
+      APP_URL: https://${DOMAIN:?Set DOMAIN in .env}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:?Set ENCRYPTION_KEY in .env}
+
+  backend:
+    <<: *app
+    environment: *production_env
+    ports: !reset []
+
+  worker:
+    <<: *app
+    environment: *production_env
+
+  db:
+    <<: *hardened
+    ports: !reset []
+
+  backup:
+    <<: *hardened
+
+volumes:
+  caddy_data:
+  caddy_config:

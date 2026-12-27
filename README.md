@@ -3,15 +3,15 @@
 Invoicing, quotations and business records for more than one company, starting
 with Everfine Printers and Hashir Associates.
 
-**Status: Milestones 1 to 6 are complete:** sign-in, company profiles, employees
+**Status: all seven milestones are complete:** sign-in, company profiles, employees
 and permissions, customers, products, invoices with approval, credit notes and
 PDFs, quotations that become invoices, payments with receipts, emailing documents
-to customers, and reports. The full security review, HTTPS, backups and deployment
-are still to come. See [docs/milestones.md](docs/milestones.md).
+to customers, reports, daily backups, and the files to run it on a server with HTTPS.
+Nothing is deployed yet. What differs from the original brief is in
+[docs/brief-check.md](docs/brief-check.md).
 
 > Docker Compose opens BizLedger on this computer only (`127.0.0.1`). Putting it
-> on a network or the internet needs HTTPS and `ENVIRONMENT=production`, which
-> Milestone 7 covers.
+> on the internet needs HTTPS. Follow [docs/deployment.md](docs/deployment.md) for that.
 
 ## Run it on Windows (PowerShell)
 
@@ -35,7 +35,7 @@ docker compose up --build -d --wait
 ```
 
 This starts PostgreSQL, applies the migrations, adds the two companies, and
-starts the API, the web app and the worker that sends email.
+starts the API, the web app, the worker that sends email and the daily backup.
 
 **3. Create your account (first time only)**
 
@@ -77,9 +77,10 @@ cd BizLedger
 docker compose down
 cd ..
 Rename-Item BizLedger BizLedger-old
-Expand-Archive .\BizLedger-milestone-6.zip -DestinationPath .
+Expand-Archive .\BizLedger-milestone-7.zip -DestinationPath .
 Copy-Item BizLedger-old\.env BizLedger\.env
 Copy-Item BizLedger-old\storage\* BizLedger\storage -Recurse -Force
+if (Test-Path BizLedger-old\backups) { Copy-Item BizLedger-old\backups\* BizLedger\backups -Force }
 cd BizLedger
 foreach ($name in 'JWT_SECRET', 'ENCRYPTION_KEY') {
   if (-not (Select-String -Path .env -Pattern "^$name=." -Quiet)) { Add-Content .env "$name=$([guid]::NewGuid().ToString('N'))$([guid]::NewGuid().ToString('N'))" -Encoding ascii }
@@ -123,12 +124,24 @@ convert an accepted quotation into an invoice draft with one button. See
 - **Reports** shows sales, tax, receivables, payments and quotation figures for the
   dates you choose, and saves them as CSV or PDF. See [docs/reports.md](docs/reports.md).
 
+## Backups
+
+BizLedger saves its data once a day in the `backups` folder. **Copy that folder and
+`.env` to another place regularly,** because a backup on the same disk is lost with it.
+To make one now:
+
+```powershell
+docker compose exec backup sh /backup.sh now
+```
+
+How to restore one is in [docs/backups.md](docs/backups.md).
+
 ## People and passwords
 
 - **Add an employee:** choose a company at the top, then Employees, Add employee.
   Email is off at first, so the app shows a one-time link for you to pass on. The
-  employee uses it to set their own password. For now the link, like the app,
-  opens only on the computer that runs BizLedger.
+  employee uses it to set their own password. Until BizLedger is on a server, the
+  link, like the app, opens only on the computer that runs it.
 - **Forgotten password:** an administrator opens Employees, Manage, Create
   password link. When email is set up, people can also use "Forgot your
   password?" themselves.
@@ -206,6 +219,7 @@ npm.cmd run build
 | `password authentication failed` | `.env` no longer has the password the database was created with. Put it back. |
 | An email stays "Waiting" | `docker compose ps` should list `worker`. Then `docker compose logs worker`. |
 | `The server has no ENCRYPTION_KEY yet` | Do the `foreach` lines of the upgrade steps, then `docker compose up -d --wait`. |
+| `backup` is `unhealthy` | The daily backup is missing. `docker compose logs backup` says why. |
 | Anything else | `docker compose ps`, then `docker compose logs backend migrate` |
 
 ## Layout
@@ -214,9 +228,12 @@ npm.cmd run build
 backend/    FastAPI application, Alembic migrations, tests
 frontend/   React application
 docs/       Architecture, access control, milestones, and how each part works
-storage/    Uploaded logos (not committed). Back it up with the database.
+deploy/     Backup script, HTTPS proxy settings
+storage/    Uploaded logos (not committed)
+backups/    Daily backups (not committed)
 ```
 
 More detail: [architecture](docs/architecture.md), [access control](docs/access-control.md),
 [invoices](docs/invoices.md), [quotations](docs/quotations.md), [payments](docs/payments.md),
-[email](docs/email.md) and [reports](docs/reports.md).
+[email](docs/email.md), [reports](docs/reports.md), [security](docs/security.md),
+[backups](docs/backups.md) and [deployment](docs/deployment.md).

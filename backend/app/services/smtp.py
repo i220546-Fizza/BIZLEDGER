@@ -1,6 +1,8 @@
 """Hands one message to a mail server, and says in plain words what went wrong."""
 
+import ipaddress
 import smtplib
+import socket
 import ssl
 from dataclasses import dataclass, field
 from email.message import EmailMessage
@@ -15,6 +17,8 @@ class Mailbox:
     security: str
     username: str = ""
     password: str = field(default="", repr=False)
+    # For servers chosen in the app: refuse addresses inside our own network.
+    public_only: bool = False
 
 
 class DeliveryError(Exception):
@@ -25,6 +29,39 @@ class DeliveryError(Exception):
         self.text = text
         # Trying again later may work, and cannot deliver the message twice.
         self.temporary = temporary
+
+
+class _BlockedAddressError(Exception):
+    pass
+
+
+def _open_public(host: str, port: int, timeout: float) -> socket.socket:
+    """Connect to a server on the internet, never to one inside the server's own network.
+
+    The checked address is the one used, so a name cannot change its answer in between.
+    """
+    addresses = {info[4][0] for info in socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)}
+    if not all(ipaddress.ip_address(address).is_global for address in addresses):
+        raise _BlockedAddressError
+    error: OSError | None = None
+    for address in sorted(addresses, key=lambda value: ":" in value):
+        try:
+            return socket.create_connection((address, port), timeout)
+        except OSError as exc:
+            error = exc
+    raise error or OSError("No address found")
+
+
+class _PublicSMTP(smtplib.SMTP):
+    def _get_socket(self, host, port, timeout):
+        return _open_public(host, port, timeout)
+
+
+class _PublicSMTPSSL(smtplib.SMTP_SSL):
+    def _get_socket(self, host, port, timeout):
+        # The certificate is still checked against the name, not the address.
+        plain = _open_public(host, port, timeout)
+        return self.context.wrap_socket(plain, server_hostname=host)
 
 
 def deliver(mailbox: Mailbox, message: EmailMessage) -> list[str]:
@@ -56,14 +93,15 @@ def deliver(mailbox: Mailbox, message: EmailMessage) -> list[str]:
 
 def _connect(mailbox: Mailbox) -> smtplib.SMTP:
     context = ssl.create_default_context()
+    plain, encrypted = (
+        (_PublicSMTP, _PublicSMTPSSL) if mailbox.public_only else (smtplib.SMTP, smtplib.SMTP_SSL)
+    )
     server = None
     try:
         if mailbox.security == "ssl":
-            server = smtplib.SMTP_SSL(
-                mailbox.host, mailbox.port, timeout=TIMEOUT_SECONDS, context=context
-            )
+            server = encrypted(mailbox.host, mailbox.port, timeout=TIMEOUT_SECONDS, context=context)
         else:
-            server = smtplib.SMTP(mailbox.host, mailbox.port, timeout=TIMEOUT_SECONDS)
+            server = plain(mailbox.host, mailbox.port, timeout=TIMEOUT_SECONDS)
         if mailbox.security == "starttls":
             server.starttls(context=context)
         if mailbox.username:
@@ -72,6 +110,10 @@ def _connect(mailbox: Mailbox) -> smtplib.SMTP:
     except Exception as exc:
         if server is not None:
             server.close()
+        if isinstance(exc, _BlockedAddressError):
+            raise DeliveryError(
+                "Use a mail server on the internet, not a private address."
+            ) from None
         if isinstance(exc, OSError | smtplib.SMTPException | UnicodeError):
             raise _explain_connection(exc) from None
         raise

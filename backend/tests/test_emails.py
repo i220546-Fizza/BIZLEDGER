@@ -4,8 +4,10 @@ import io
 import socket
 import ssl
 import uuid
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from email import message_from_bytes, policy
+from email.message import EmailMessage
 from ipaddress import ip_address
 
 import pytest
@@ -23,6 +25,7 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.models import EmailLog, EmailSettings
 from app.services import emails
+from app.services.smtp import DeliveryError, Mailbox, deliver
 from tests.office import error
 
 PASSWORD = "mailbox-password-1"
@@ -358,6 +361,65 @@ def test_settings_are_checked(office, mail, monkeypatch):
     monkeypatch.setattr(get_settings(), "encryption_key", SecretStr(""))
     assert error(configure(office, secure(mail), 409)) == "no_encryption_key"
     assert office.get("settings/email") == {"can_save_password": False, "settings": None}
+
+
+def test_production_does_not_reach_into_its_own_network(office, mail, monkeypatch):
+    """Otherwise the form could be used to look for other machines beside the server."""
+    configure(office, setup(mail, host="localhost"))
+    monkeypatch.setattr(get_settings(), "environment", "production")
+    result = office.post("settings/email/test", status=200)
+    assert "private address" in result["error"]
+    assert mail.messages == []
+
+    monkeypatch.setattr(get_settings(), "allow_private_mail_servers", True)
+    assert office.post("settings/email/test", status=200)["ok"]
+
+
+@pytest.mark.parametrize(
+    "addresses",
+    [
+        ["10.0.0.5"],
+        ["172.18.0.2"],
+        ["192.168.1.1"],
+        ["169.254.169.254"],
+        ["::1"],
+        ["::ffff:127.0.0.1"],
+        ["fd00::1"],
+        ["93.184.215.14", "127.0.0.1"],
+    ],
+)
+def test_private_addresses_are_never_connected_to(addresses, monkeypatch):
+    found = [(None, None, None, "", (address, 587)) for address in addresses]
+    monkeypatch.setattr(socket, "getaddrinfo", lambda *args, **kwargs: found)
+    monkeypatch.setattr(socket, "create_connection", lambda *args: pytest.fail("Connected"))
+    for security in ("ssl", "starttls"):
+        with pytest.raises(DeliveryError, match="private address"):
+            deliver(Mailbox("mail.example.com", 587, security, public_only=True), EmailMessage())
+
+
+def test_public_server_is_reached_at_the_address_that_was_checked(secure_mail, monkeypatch):
+    used = []
+    public = [(None, None, None, "", ("93.184.215.14", 587))]
+    monkeypatch.setattr(socket, "getaddrinfo", lambda *args, **kwargs: public)
+
+    def to_test_server(address, timeout):
+        used.append(address[0])
+        connection = socket.socket()
+        connection.settimeout(timeout)
+        connection.connect(("127.0.0.1", secure_mail.port))
+        return connection
+
+    monkeypatch.setattr(socket, "create_connection", to_test_server)
+    message = EmailMessage()
+    message["From"], message["To"] = "a@example.com", "b@example.com"
+    mailbox = Mailbox("localhost", 587, "starttls", "billing", PASSWORD, public_only=True)
+    deliver(mailbox, message)
+    assert used == ["93.184.215.14"]
+    assert len(secure_mail.messages) == 1
+
+    # The certificate is for "localhost", so any other name is refused.
+    with pytest.raises(DeliveryError):
+        deliver(replace(mailbox, host="mail.example.com"), message)
 
 
 def test_changed_encryption_key_is_explained(office, secure_mail, monkeypatch):

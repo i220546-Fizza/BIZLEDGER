@@ -30,6 +30,12 @@ class Page[T](BaseModel):
     total: int
 
 
+def one_line(value: str) -> str:
+    if len(value.splitlines()) > 1:
+        raise ValueError("Use one line.")
+    return value
+
+
 def _printable(value: str) -> str:
     if any(ord(char) < 32 and char not in "\n\r\t" for char in value):
         raise ValueError("Remove the control characters.")
@@ -44,4 +50,4 @@ def text(max_length: int, min_length: int = 0):
     ]
 
 
-Name = text(200, min_length=1)
+Name = Annotated[text(200, min_length=1), AfterValidator(one_line)]

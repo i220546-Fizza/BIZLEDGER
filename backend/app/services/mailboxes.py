@@ -134,7 +134,15 @@ def deliver_from(
     if attachment is not None:
         name, content = attachment
         message.add_attachment(content, maintype="application", subtype="pdf", filename=name)
-    mailbox = Mailbox(row.host, row.port, row.security, row.username or "", password)
+    settings = get_settings()
+    mailbox = Mailbox(
+        row.host,
+        row.port,
+        row.security,
+        row.username or "",
+        password,
+        public_only=settings.is_production and not settings.allow_private_mail_servers,
+    )
     # No transaction stays open while a slow mail server answers.
     session.commit()
     return deliver(mailbox, message)

@@ -21,6 +21,8 @@ coverage/
 # Uploaded and generated files (logos, PDFs) are data, not source
 storage/*
 !storage/.gitkeep
+backups/*
+!backups/.gitkeep
 
 # Editors and OS
 .vscode/

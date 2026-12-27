@@ -157,3 +157,13 @@ def test_bad_logos_are_refused(world, storage, content, status):
     files = {"file": ("logo.png", content, "image/png")}
     assert world.client.put(url, headers=headers, files=files).status_code == status
     assert list(storage.rglob("*.png")) == []
+
+
+def test_company_name_is_one_line(world):
+    """The name goes into email subjects, where a line break is not possible."""
+    company = world.company("Test Company")
+    headers = world.super_admin()
+    response = world.client.patch(
+        f"/api/v1/companies/{company.id}", json={"name": "A\nB"}, headers=headers
+    )
+    assert response.status_code == 422
