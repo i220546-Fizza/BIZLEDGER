@@ -49,9 +49,6 @@ def invoice_pdf(session: Session, company: Company, invoice: Invoice) -> bytes:
         left.append(("Due Date :", _date(invoice.due_date)))
     if invoice.quotation:
         left.append(("Quotation :", invoice.quotation.number))
-    watermark = "CANCELLED" if invoice.status == "cancelled" else None
-    if invoice.finalized_at is None:
-        watermark = "DRAFT"
     return _render(
         session,
         company,
@@ -62,7 +59,9 @@ def invoice_pdf(session: Session, company: Company, invoice: Invoice) -> bytes:
         totals=_totals(invoice),
         total=invoice.total,
         footnotes=footnotes,
-        watermark=watermark,
+        # A draft has no mark; its number reads "Not issued yet".
+        watermark="CANCELLED" if invoice.status == "cancelled" else None,
+        name_without_logo=False,
     )
 
 
@@ -203,6 +202,7 @@ def _render(
     total: Decimal,
     footnotes: list[str],
     watermark: str | None,
+    name_without_logo: bool = True,
 ) -> bytes:
     seller = documents.seller_of(document, company)
     buyer = documents.buyer_of(document)
@@ -239,6 +239,7 @@ def _render(
         total_label="TOTAL AMOUNT",
         footnotes=footnotes,
         watermark=watermark,
+        name_without_logo=name_without_logo,
     )
 
 

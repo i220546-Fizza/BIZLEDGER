@@ -72,6 +72,9 @@ block right, a table whose column lines run down the page, a note and totals
 below, a signature line, and a pale strip on the right with address, phones and
 email.
 
+An invoice prints no company name, even when the company has no logo. A draft
+invoice has no DRAFT mark; it shows "Not issued yet" instead of a number.
+
 Differences from the original, because the specification asks for them:
 
 - Customer address, due date and discount are printed when an invoice has them.
