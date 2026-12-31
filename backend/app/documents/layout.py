@@ -52,6 +52,7 @@ class Column:
 @dataclass(frozen=True)
 class Document:
     title: str
+    # Kept in the file's properties, not printed on the page.
     seller_name: str
     logo: Path | None
     accent: str
@@ -70,8 +71,6 @@ class Document:
     phones: list[str] = field(default_factory=list)
     email: str = ""
     watermark: str | None = None
-    # Print the seller's name where the logo would be when there is no logo.
-    name_without_logo: bool = True
 
 
 def render(document: Document) -> bytes:
@@ -284,11 +283,6 @@ class _Page:
                 height * scale,
                 mask="auto",
             )
-        elif doc.name_without_logo:
-            y = 842 - 40
-            for text in self._wrap(doc.seller_name, box_width, size=13, bold=True)[:3]:
-                self._text(box_right, y, text, size=13, bold=True, align="right", accent=True)
-                y -= 15
 
     def _blocks(self) -> None:
         for side, x, value_x in (

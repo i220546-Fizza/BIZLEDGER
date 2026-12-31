@@ -279,7 +279,7 @@ def test_receipt_shows_what_was_paid(till, office):
     expected = ("PAYMENT RECEIPT", "RC-1", "Bank transfer", "TRX-77", "Buyer Ltd")
     for value in (*expected, invoice["number"], "1,500.00", "Kept on account", "400.00"):
         assert value in printed, value
-    assert "Renamed" not in printed
+    assert "Renamed" not in printed and "Everfine Printers" not in printed
 
 
 def test_search_and_dashboard(till, office):

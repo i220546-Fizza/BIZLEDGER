@@ -448,6 +448,7 @@ def test_correction_credits_the_original_and_opens_a_draft(office):
     assert original["corrected_by"][0]["id"] == draft["id"]
     printed = office.pdf_text(f"credit-notes/{original['credit_notes'][0]['id']}")
     assert "CREDIT NOTE" in printed and "ST-1" in printed and "Wrong quantity" in printed
+    assert "Everfine Printers" not in printed
     assert error(office.act(original, "correct", 409, reason="Again")) == "nothing_to_credit"
 
 

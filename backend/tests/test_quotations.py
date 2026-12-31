@@ -395,7 +395,7 @@ def test_pdf_shows_the_quotation(desk, office):
     for value in (*expected, "Terms and conditions", "Half in advance", "Two colours"):
         assert value in printed, value
     assert "DRAFT" not in printed and "PO No." not in printed
-    assert "Everfine Printers" in printed
+    assert "Everfine Printers" not in printed
 
 
 def test_long_terms_move_to_a_page_of_their_own(desk, office):
