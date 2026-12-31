@@ -4,18 +4,21 @@ import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
 from app.core.errors import AppError
-from app.core.security import hash_token, new_token, verify_password
+from app.core.security import hash_password, hash_token, new_token, verify_password
 from app.models import AuthSession, User
 from app.services import audit, passwords, rate_limit
 
 # Two tabs can refresh at the same moment with the same token. For this long the
 # replaced token still answers, without being treated as stolen.
 ROTATION_GRACE = timedelta(seconds=10)
+
+# Any fixed number, as long as nothing else locks on it.
+REGISTRATION_LOCK = 7_201_801
 
 
 @dataclass(frozen=True)
@@ -67,6 +70,44 @@ def sign_in(session: Session, settings: Settings, email: str, password: str, ip:
         raise AppError(401, "invalid_credentials", "The email or password is not correct.")
 
     rate_limit.clear(session, pair)
+    return _start_session(session, settings, user, ip)
+
+
+def registration_open(session: Session, settings: Settings) -> bool:
+    """Only the first account can be registered, and never on a public server.
+
+    There, a stranger could register before the owner does, so app.cli is the only way.
+    """
+    if settings.is_production:
+        return False
+    return session.scalar(select(User.id).limit(1)) is None
+
+
+def register(
+    session: Session, settings: Settings, email: str, full_name: str, password: str, ip: str
+) -> SignIn:
+    """Create the owner's account on a new installation and sign them in."""
+    rate_limit.check(session, f"register-ip:{ip}", limit=20, minutes=15)
+    # Held until the commit, so two requests cannot both be the first.
+    session.execute(select(func.pg_advisory_xact_lock(REGISTRATION_LOCK)))
+    if not registration_open(session, settings):
+        raise AppError(
+            403,
+            "registration_closed",
+            "Registration is closed. Sign in, or ask your administrator to add you.",
+        )
+    user = User(
+        id=uuid.uuid4(), email=normalise_email(email), full_name=full_name, is_super_admin=True
+    )
+    passwords.check_strength(user, password)
+    user.password_hash = hash_password(password)
+    session.add(user)
+    session.flush()
+    audit.record(session, "account.super_admin_registered", subject=user.email, actor=user, ip=ip)
+    return _start_session(session, settings, user, ip)
+
+
+def _start_session(session: Session, settings: Settings, user: User, ip: str) -> SignIn:
     secret = new_token()
     row = AuthSession(
         id=uuid.uuid4(),

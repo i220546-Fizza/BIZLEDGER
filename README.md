@@ -40,13 +40,14 @@ starts the API, the web app, the worker that sends email and the daily backup.
 **3. Create your account (first time only)**
 
 ```powershell
-docker compose exec backend python -m app.cli create-super-admin
+Start-Process http://127.0.0.1:5173/register
 ```
 
-It asks for your email, name and a password. The password is not shown while you
-type. A super admin can open every company and add everyone else in the app.
+Enter your name, email and a password. This first account is the super admin: it can
+open every company and add everyone else in the app. Registration then closes, so
+nobody else can create an account for themselves.
 
-**4. Open it and sign in**
+**4. Next time, open it and sign in**
 
 ```powershell
 Start-Process http://127.0.0.1:5173

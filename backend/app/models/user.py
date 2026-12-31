@@ -15,5 +15,5 @@ class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     # NULL until the person sets their own password from a link.
     password_hash: Mapped[str | None] = mapped_column(String(255))
     is_active: Mapped[bool] = mapped_column(default=True, server_default=true())
-    # Reaches every company. Granted only from the command line (app.cli).
+    # Reaches every company. Given to the first registered account, or with app.cli.
     is_super_admin: Mapped[bool] = mapped_column(default=False, server_default=false())

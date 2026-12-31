@@ -15,6 +15,8 @@ from app.schemas.auth import (
     CurrentUser,
     ForgotPasswordRequest,
     LoginRequest,
+    RegisterRequest,
+    RegistrationRead,
     SetPasswordRequest,
     SignInRead,
 )
@@ -54,6 +56,21 @@ def _respond(response: Response, result: auth.SignIn) -> SignInRead:
 def login(data: LoginRequest, response: Response, session: SessionDep, ip: ClientIP) -> SignInRead:
     """Sign in. The refresh token is set as an HttpOnly cookie."""
     return _respond(response, auth.sign_in(session, get_settings(), data.email, data.password, ip))
+
+
+@router.get("/registration")
+def read_registration(session: SessionDep) -> RegistrationRead:
+    """Whether the first account can still be registered."""
+    return RegistrationRead(open=auth.registration_open(session, get_settings()))
+
+
+@router.post("/register", status_code=201)
+def register(
+    data: RegisterRequest, response: Response, session: SessionDep, ip: ClientIP
+) -> SignInRead:
+    """Create the first account, which is a super admin, and sign in."""
+    result = auth.register(session, get_settings(), data.email, data.full_name, data.password, ip)
+    return _respond(response, result)
 
 
 @router.post("/refresh")

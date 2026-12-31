@@ -8,6 +8,7 @@ import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { useAuth } from '@/features/auth/auth-context'
 import { AuthLayout } from '@/features/auth/auth-layout'
+import { useRegistration } from '@/features/auth/use-registration'
 import { errorMessage } from '@/lib/api'
 
 const schema = z.object({
@@ -17,6 +18,7 @@ const schema = z.object({
 
 export function LoginPage() {
   const { status, signIn } = useAuth()
+  const registration = useRegistration()
   const location = useLocation()
   const { register, handleSubmit, setError, formState } = useForm({
     resolver: zodResolver(schema),
@@ -40,6 +42,15 @@ export function LoginPage() {
       {state?.passwordSet && (
         <Notice tone="success">Your password is set. Sign in to continue.</Notice>
       )}
+      {registration.data?.open && (
+        <Notice>
+          BizLedger has no account yet.{' '}
+          <Link to="/register" className="font-medium underline underline-offset-2">
+            Register the owner&apos;s account
+          </Link>{' '}
+          to begin.
+        </Notice>
+      )}
       {errors.root && <Notice tone="problem">{errors.root.message}</Notice>}
       <form onSubmit={submit} noValidate className="space-y-4">
         <Field label="Email" error={errors.email?.message}>
@@ -52,11 +63,17 @@ export function LoginPage() {
           Sign in
         </Button>
       </form>
-      <p className="mt-5 text-sm">
+      <div className="mt-5 flex flex-wrap justify-between gap-x-4 gap-y-2 text-sm">
         <Link to="/forgot-password" className="text-primary underline underline-offset-2">
           Forgot your password?
         </Link>
-      </p>
+        <span>
+          No account?{' '}
+          <Link to="/register" className="text-primary underline underline-offset-2">
+            Register
+          </Link>
+        </span>
+      </div>
     </AuthLayout>
   )
 }

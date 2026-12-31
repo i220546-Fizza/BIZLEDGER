@@ -16,7 +16,10 @@ Everfine Printers and a Viewer in Hashir Associates.
 
 Only a super admin can add or deactivate a company, or deactivate a whole
 account. Super Admin is a flag on the account, not a company role: it cannot be
-given in the app, only on the server with `app.cli create-super-admin`.
+given to someone else in the app, only on the server with `app.cli create-super-admin`.
+
+The Register page creates the first account, which is a super admin, and closes once any
+account exists. In production it is always closed. Everyone else is added under Employees.
 
 This split is an assumption to confirm. It is data in `role_permissions`, so a
 migration can change it without changing code. Later modules add their own
@@ -40,7 +43,7 @@ Converting a quotation needs the permission to write invoice drafts as well.
 
 ## How a request is checked
 
-1. Every route except sign-in, password links and health needs a valid access token.
+1. Every route except sign-in, registration, password links and health needs a valid access token.
 2. The account and its session are looked up each time, so signing out or
    deactivating someone works at once.
 3. Routes under `/companies/{company_id}` declare the permission they need

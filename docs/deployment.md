@@ -56,6 +56,8 @@ docker compose up --build -d --wait
 docker compose exec backend python -m app.cli create-super-admin
 ```
 
+The Register page stays closed on a server, because a stranger could use it before you do.
+
 **3. Check it.** Open `https://` and your domain. The browser should show a normal
 padlock. `docker compose ps` should list every service as running, with `backend`,
 `db` and `backup` healthy. If there is no certificate, `docker compose logs proxy`

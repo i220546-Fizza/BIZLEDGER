@@ -10,11 +10,15 @@ export const userSchema = z.object({
 
 export type User = z.infer<typeof userSchema>
 
+export type NewAccount = { full_name: string; email: string; password: string }
+
 type Auth = {
   /** 'offline' means the server could not be asked, so sign-in state is unknown. */
   status: 'checking' | 'signed-in' | 'signed-out' | 'offline'
   user: User | null
   signIn: (email: string, password: string) => Promise<void>
+  /** Creates the first account and signs in to it. */
+  register: (account: NewAccount) => Promise<void>
   signOut: () => Promise<void>
   retry: () => void
 }

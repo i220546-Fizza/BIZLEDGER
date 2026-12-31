@@ -74,10 +74,15 @@ def change(session: Session, user: User, password: str, keep: AuthSession, ip: s
     session.commit()
 
 
-def _store(session: Session, user: User, password: str, keep: AuthSession | None = None) -> None:
-    """Save the password and sign the user out everywhere, except in `keep`."""
+def check_strength(user: User, password: str) -> None:
+    """The rule that needs the account. Length is checked in schemas.auth."""
     if password.strip().lower() == user.email:
         raise AppError(400, "weak_password", "The password must differ from the email address.")
+
+
+def _store(session: Session, user: User, password: str, keep: AuthSession | None = None) -> None:
+    """Save the password and sign the user out everywhere, except in `keep`."""
+    check_strength(user, password)
     user.password_hash = hash_password(password)
     query = update(AuthSession).where(
         AuthSession.user_id == user.id, AuthSession.revoked_at.is_(None)

@@ -3,7 +3,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, EmailStr, StringConstraints
 
-from app.schemas.common import InputModel
+from app.schemas.common import InputModel, Name
 
 NewPassword = Annotated[str, StringConstraints(min_length=10, max_length=128)]
 # Checked against a hash, so only its size matters here.
@@ -13,6 +13,16 @@ AnyPassword = Annotated[str, StringConstraints(min_length=1, max_length=128)]
 class LoginRequest(InputModel):
     email: EmailStr
     password: AnyPassword
+
+
+class RegisterRequest(InputModel):
+    email: EmailStr
+    full_name: Name
+    password: NewPassword
+
+
+class RegistrationRead(BaseModel):
+    open: bool
 
 
 class ForgotPasswordRequest(InputModel):

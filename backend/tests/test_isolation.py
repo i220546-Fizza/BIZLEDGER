@@ -17,6 +17,8 @@ PUBLIC = {
     ("get", "/api/v1/health"),
     ("get", "/api/v1/health/live"),
     ("post", "/api/v1/auth/login"),
+    ("get", "/api/v1/auth/registration"),
+    ("post", "/api/v1/auth/register"),
     ("post", "/api/v1/auth/refresh"),
     ("post", "/api/v1/auth/logout"),
     ("post", "/api/v1/auth/forgot-password"),
