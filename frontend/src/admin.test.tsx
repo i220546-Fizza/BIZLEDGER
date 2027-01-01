@@ -106,6 +106,36 @@ describe('employees', () => {
     })
   })
 
+  it('asks who registered before giving an existing account access', async () => {
+    const user = userEvent.setup()
+    const { calls } = renderApp('/employees', {
+      ...people,
+      [`POST ${company}/employees`]: ({ body }) =>
+        (body as { registered_account?: string }).registered_account
+          ? { status: 201, body: { employee: SARA, password_link: null } }
+          : apiError(409, 'Sara registered an account.', 'registered_account'),
+    })
+    await user.click(await screen.findByRole('button', { name: 'Add employee' }))
+    const dialog = screen.getByRole('dialog')
+    await user.type(within(dialog).getByLabelText('Full name'), 'Sara')
+    await user.type(within(dialog).getByLabelText('Email'), 'sara@example.com')
+    await within(dialog).findByRole('option', { name: 'Viewer' })
+    await user.selectOptions(within(dialog).getByLabelText('Role'), 'viewer')
+    await user.click(within(dialog).getByRole('button', { name: 'Add employee' }))
+    await user.click(await screen.findByRole('button', { name: 'It was them, give access' }))
+
+    expect(await screen.findByText(/already has a BizLedger account/)).toBeInTheDocument()
+    expect(calls).toContainEqual({
+      route: `POST ${company}/employees`,
+      body: {
+        full_name: 'Sara',
+        email: 'sara@example.com',
+        role_code: 'viewer',
+        registered_account: 'keep',
+      },
+    })
+  })
+
   it('changes a role, and shows a refusal from the server', async () => {
     const user = userEvent.setup()
     let refuse = true

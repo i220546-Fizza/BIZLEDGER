@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link, Navigate } from 'react-router'
 import { z } from 'zod'
@@ -9,12 +10,13 @@ import { Input } from '@/components/ui/input'
 import { useAuth } from '@/features/auth/auth-context'
 import { AuthLayout } from '@/features/auth/auth-layout'
 import { newPassword } from '@/features/auth/password-schema'
-import { useRegistration } from '@/features/auth/use-registration'
+import { RecoveryCode } from '@/features/auth/recovery-code'
+import { useSignInOptions } from '@/features/auth/use-sign-in-options'
 import { errorMessage } from '@/lib/api'
 
 export function RegisterPage() {
   const { status } = useAuth()
-  const { data, error, refetch } = useRegistration()
+  const { data, error, refetch } = useSignInOptions()
 
   if (status === 'signed-in') return <Navigate to="/" replace />
   if (error) {
@@ -34,7 +36,11 @@ export function RegisterPage() {
       </AuthLayout>
     )
   }
-  return data.open ? <RegisterForm /> : <RegistrationClosed />
+  return data.registration_open ? (
+    <RegisterForm isOwner={data.first_account} />
+  ) : (
+    <RegistrationClosed />
+  )
 }
 
 const schema = z
@@ -49,7 +55,8 @@ const schema = z
     message: 'The passwords do not match.',
   })
 
-function RegisterForm() {
+function RegisterForm({ isOwner }: { isOwner: boolean }) {
+  const [created, setCreated] = useState<{ recoveryCode: string; enter: () => void } | null>(null)
   const { register: createAccount } = useAuth()
   const { register, handleSubmit, setError, formState } = useForm({
     resolver: zodResolver(schema),
@@ -59,16 +66,31 @@ function RegisterForm() {
 
   const submit = handleSubmit(async ({ full_name, email, password }) => {
     try {
-      await createAccount({ full_name, email, password })
+      setCreated(await createAccount({ full_name, email, password }))
     } catch (error) {
       setError('root', { message: errorMessage(error) })
     }
   })
 
+  if (created) {
+    return (
+      <AuthLayout title="Your account is ready">
+        <RecoveryCode code={created.recoveryCode} />
+        <Button className="mt-6 w-full" onClick={created.enter}>
+          I saved the code, open BizLedger
+        </Button>
+      </AuthLayout>
+    )
+  }
+
   return (
     <AuthLayout
       title="Register"
-      description="This is the owner's account. It can open every company and add employees."
+      description={
+        isOwner
+          ? "This is the owner's account. It can open every company and add employees."
+          : 'You will see company records after an administrator gives you access.'
+      }
     >
       {errors.root && <Notice tone="problem">{errors.root.message}</Notice>}
       <form onSubmit={submit} noValidate className="space-y-4">
@@ -106,30 +128,14 @@ function RegisterForm() {
   )
 }
 
+/** Only on a public server that has no owner yet. */
 function RegistrationClosed() {
   return (
-    <AuthLayout title="Registration is closed">
-      <div className="space-y-4 text-sm">
-        <p>
-          Only the first account on a new installation can be registered here. After that, an
-          administrator adds people under Employees.
-        </p>
-        <p>
-          <strong className="font-medium">You are an employee:</strong> ask your administrator to
-          add you.
-        </p>
-        <div className="space-y-2">
-          <p>
-            <strong className="font-medium">You are the owner and cannot sign in:</strong> on the
-            computer that runs BizLedger, open its folder in a terminal and run this to get a new
-            password link. Your data is not affected.
-          </p>
-          <pre className="whitespace-pre-wrap rounded-md bg-muted px-3 py-2 font-mono text-xs">
-            docker compose exec backend python -m app.cli password-link
-          </pre>
-        </div>
-      </div>
-      <Button asChild className="mt-6">
+    <AuthLayout
+      title="Registration is not open yet"
+      description="The owner's account has to be created on the server first. The deployment guide explains how."
+    >
+      <Button asChild>
         <Link to="/login">Go to sign in</Link>
       </Button>
     </AuthLayout>

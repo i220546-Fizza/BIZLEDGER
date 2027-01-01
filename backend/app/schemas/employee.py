@@ -19,6 +19,9 @@ class EmployeeCreate(InputModel):
     full_name: Name
     email: EmailStr
     role_code: RoleCode
+    # Needed when someone registered this email themselves. "keep" says that it was this
+    # person. "replace" locks out whoever it was and invites the person afresh.
+    registered_account: Literal["keep", "replace"] | None = None
 
 
 class EmployeeUpdate(InputModel):
@@ -55,6 +58,7 @@ class UserRead(BaseModel):
     email: str
     is_super_admin: bool
     status: AccountStatus
+    has_company: bool
 
 
 class UserUpdate(InputModel):

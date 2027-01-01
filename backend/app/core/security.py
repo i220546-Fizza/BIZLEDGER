@@ -29,6 +29,20 @@ def verify_password(password: str, password_hash: str | None) -> bool:
     return password_hash is not None
 
 
+# 32 characters without 0, 1, I and O, which are easily confused on paper.
+_CODE_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
+
+
+def new_recovery_code() -> str:
+    """100 random bits, in groups that a person can write down."""
+    return "-".join("".join(secrets.choice(_CODE_ALPHABET) for _ in range(5)) for _ in range(4))
+
+
+def hash_recovery_code(code: str) -> str:
+    """Case, spaces and dashes do not matter when the code is typed in."""
+    return hash_token("".join(char for char in code.upper() if char.isalnum()))
+
+
 def new_token() -> str:
     return secrets.token_urlsafe(32)
 

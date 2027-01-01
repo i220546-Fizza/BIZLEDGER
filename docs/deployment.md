@@ -56,7 +56,9 @@ docker compose up --build -d --wait
 docker compose exec backend python -m app.cli create-super-admin
 ```
 
-The Register page stays closed on a server, because a stranger could use it before you do.
+The Register page opens only after this, because otherwise a stranger could become the
+owner. From then on, anyone who can open the address can register. They see no company
+until an administrator adds them.
 
 **3. Check it.** Open `https://` and your domain. The browser should show a normal
 padlock. `docker compose ps` should list every service as running, with `backend`,

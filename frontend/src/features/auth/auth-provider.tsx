@@ -5,6 +5,7 @@ import { api, ApiError, apiVoid, setAccessToken, setRefreshHandler } from '@/lib
 import { AuthContext, userSchema, type NewAccount, type User } from './auth-context'
 
 const signInSchema = z.object({ access_token: z.string(), user: userSchema })
+const registeredSchema = signInSchema.extend({ recovery_code: z.string() })
 
 type State = { status: 'checking' | 'signed-in' | 'signed-out' | 'offline'; user: User | null }
 
@@ -59,14 +60,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         accept(result)
       },
       async register(account: NewAccount) {
-        const result = await api('/auth/register', signInSchema, {
+        const result = await api('/auth/register', registeredSchema, {
           method: 'POST',
           body: account,
           anonymous: true,
         })
-        queryClient.clear()
-        accept(result)
+        return {
+          recoveryCode: result.recovery_code,
+          enter() {
+            queryClient.clear()
+            accept(result)
+          },
+        }
       },
+      reloadUser: refresh,
       async signOut() {
         await apiVoid('/auth/logout', { method: 'POST', anonymous: true })
         forget()

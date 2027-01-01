@@ -63,6 +63,10 @@ const ACTIONS: Record<string, string> = {
   'account.activated': 'Account activated',
   'account.deactivated': 'Account deactivated',
   'account.super_admin_created': 'Super admin created on the server',
+  'password.reset_with_code': 'Password reset with a recovery code',
+  'password.reset_failed': 'Password reset failed',
+  'account.registered': 'Account registered',
+  'account.recovery_code_created': 'Recovery code created',
   'account.super_admin_registered': 'Owner account registered',
   'account.password_link_created': 'Password link created on the server',
 }

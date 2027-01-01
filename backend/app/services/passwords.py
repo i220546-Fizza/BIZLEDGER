@@ -2,12 +2,13 @@
 
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import update
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
 from app.core.errors import AppError
-from app.core.security import hash_password, hash_token, new_token
+from app.core.security import hash_password, hash_recovery_code, hash_token, new_token
+from app.core.security import new_recovery_code as random_recovery_code
 from app.models import AuthSession, PasswordToken, User
 from app.services import audit, email
 
@@ -66,6 +67,35 @@ def set_with_token(session: Session, token: str, password: str, ip: str) -> None
     _store(session, user, password)
     audit.record(session, "password.set", subject=user.email, actor=user, ip=ip)
     session.commit()
+
+
+def new_recovery_code(user: User) -> str:
+    """Give the account a new code, which replaces its last one. The caller commits."""
+    code = random_recovery_code()
+    user.recovery_code_hash = hash_recovery_code(code)
+    return code
+
+
+def reset_with_code(session: Session, email: str, code: str, password: str, ip: str) -> str:
+    """Set a password with the recovery code, and return the next code."""
+    # Locked, so that two requests cannot both use the same code.
+    user = session.scalar(select(User).where(User.email == email.strip().lower()).with_for_update())
+    if (
+        user is None
+        or not user.is_active
+        or user.recovery_code_hash is None
+        or user.recovery_code_hash != hash_recovery_code(code)
+    ):
+        if user is not None:
+            audit.record(session, "password.reset_failed", subject=user.email, actor=None, ip=ip)
+            session.commit()
+        # One answer for every cause, so it does not reveal which accounts exist.
+        raise AppError(400, "invalid_recovery_code", "The email or recovery code is not correct.")
+    _store(session, user, password)
+    next_code = new_recovery_code(user)
+    audit.record(session, "password.reset_with_code", subject=user.email, actor=user, ip=ip)
+    session.commit()
+    return next_code
 
 
 def change(session: Session, user: User, password: str, keep: AuthSession, ip: str) -> None:

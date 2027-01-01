@@ -71,6 +71,16 @@ def controls_account(session: Session, actor: User, target: User) -> bool:
     return bool(company_ids)
 
 
+def has_company(session: Session, user: User) -> bool:
+    member = select(CompanyMember.id).where(CompanyMember.user_id == user.id).limit(1)
+    return user.is_super_admin or session.scalar(member) is not None
+
+
+def is_unclaimed(session: Session, user: User) -> bool:
+    """Whether the account was only registered, and no administrator has vouched for it."""
+    return user.password_hash is not None and not has_company(session, user)
+
+
 def _permissions_by_role(session: Session) -> dict[str, frozenset[Perm]]:
     grouped: defaultdict[str, set[Perm]] = defaultdict(set)
     for row in session.scalars(select(RolePermission)):

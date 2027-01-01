@@ -8,7 +8,7 @@ import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { useAuth } from '@/features/auth/auth-context'
 import { AuthLayout } from '@/features/auth/auth-layout'
-import { useRegistration } from '@/features/auth/use-registration'
+import { useSignInOptions } from '@/features/auth/use-sign-in-options'
 import { errorMessage } from '@/lib/api'
 
 const schema = z.object({
@@ -18,7 +18,7 @@ const schema = z.object({
 
 export function LoginPage() {
   const { status, signIn } = useAuth()
-  const registration = useRegistration()
+  const options = useSignInOptions()
   const location = useLocation()
   const { register, handleSubmit, setError, formState } = useForm({
     resolver: zodResolver(schema),
@@ -42,7 +42,7 @@ export function LoginPage() {
       {state?.passwordSet && (
         <Notice tone="success">Your password is set. Sign in to continue.</Notice>
       )}
-      {registration.data?.open && (
+      {options.data?.first_account && options.data.registration_open && (
         <Notice>
           BizLedger has no account yet.{' '}
           <Link to="/register" className="font-medium underline underline-offset-2">

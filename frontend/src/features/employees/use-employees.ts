@@ -26,8 +26,16 @@ const accountSchema = z.object({
   email: z.string(),
   is_super_admin: z.boolean(),
   status: accountStatus,
+  has_company: z.boolean(),
 })
 
+export type NewEmployee = {
+  full_name: string
+  email: string
+  role_code: string
+  /** The answer when someone had already registered this email themselves. */
+  registered_account?: 'keep' | 'replace'
+}
 export type Employee = z.infer<typeof employeeSchema>
 export type PasswordLink = z.infer<typeof linkSchema>
 export type Account = z.infer<typeof accountSchema>
@@ -68,7 +76,7 @@ function useRefreshPeople() {
 export function useAddEmployee(companyId: string) {
   const onSuccess = useRefreshPeople()
   return useMutation({
-    mutationFn: (body: { full_name: string; email: string; role_code: string }) =>
+    mutationFn: (body: NewEmployee) =>
       api(`/companies/${companyId}/employees`, createdSchema, { method: 'POST', body }),
     onSuccess,
   })

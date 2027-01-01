@@ -44,8 +44,8 @@ Start-Process http://127.0.0.1:5173/register
 ```
 
 Enter your name, email and a password. This first account is the super admin: it can
-open every company and add everyone else in the app. Registration then closes, so
-nobody else can create an account for themselves.
+open every company. Write down the recovery code that appears, because it resets a
+forgotten password. People who register later see no company until you give them access.
 
 **4. Next time, open it and sign in**
 
@@ -143,10 +143,13 @@ How to restore one is in [docs/backups.md](docs/backups.md).
   Email is off at first, so the app shows a one-time link for you to pass on. The
   employee uses it to set their own password. Until BizLedger is on a server, the
   link, like the app, opens only on the computer that runs it.
-- **Forgotten password:** an administrator opens Employees, Manage, Create
-  password link. When email is set up, people can also use "Forgot your
-  password?" themselves.
-- **Locked out of the super admin account:** run
+- **Someone registers themselves:** they can sign in but see no company and no records.
+  To give access, add them as an employee with the same email. BizLedger asks you to
+  confirm that it was really them, because registering does not prove whose email it is.
+- **Forgotten password:** use "Forgot your password?" with your recovery code. You get the
+  code when you register. Create or replace it on Your account, in the menu at the top right.
+  Without a code, an administrator opens Employees, Manage, Create password link.
+- **The super admin lost both the password and the code:** run
   `docker compose exec backend python -m app.cli password-link`.
 - **Turn password emails on:** fill in the `SMTP_` lines in `.env`, then run
   `docker compose up -d --wait`. This mailbox is only for password links. Customers

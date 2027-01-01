@@ -70,6 +70,7 @@ export const USER = {
   email: 'admin@example.com',
   full_name: 'Test Admin',
   is_super_admin: false,
+  has_recovery_code: true,
 }
 export const SIGNED_IN = { status: 200, body: { access_token: 'first', user: USER } }
 

@@ -18,9 +18,6 @@ Only a super admin can add or deactivate a company, or deactivate a whole
 account. Super Admin is a flag on the account, not a company role: it cannot be
 given to someone else in the app, only on the server with `app.cli create-super-admin`.
 
-The Register page creates the first account, which is a super admin, and closes once any
-account exists. In production it is always closed. Everyone else is added under Employees.
-
 This split is an assumption to confirm. It is data in `role_permissions`, so a
 migration can change it without changing code. Later modules add their own
 permissions the same way.
@@ -41,9 +38,20 @@ permissions the same way.
 
 Converting a quotation needs the permission to write invoice drafts as well.
 
+## Registering
+
+Anyone who can open the app can register. The first account is a super admin, except in
+production, where `app.cli` has to create it first. Every later account belongs to no
+company: it can sign in, but company records, employees and the account list are refused.
+
+An administrator gives access by adding the same email under Employees. Registering does
+not prove that the email is the person's own, so the administrator has to say whether it
+was them. If it was not, the account is taken back: its password, recovery code and
+sessions are removed, and the real person gets a password link.
+
 ## How a request is checked
 
-1. Every route except sign-in, registration, password links and health needs a valid access token.
+1. Every route except sign-in, registration, password resets and health needs a valid access token.
 2. The account and its session are looked up each time, so signing out or
    deactivating someone works at once.
 3. Routes under `/companies/{company_id}` declare the permission they need
@@ -64,6 +72,7 @@ one as an outsider, so a route added later is covered automatically.
 | --- | --- | --- |
 | Access token (JWT) | 15 minutes | Browser memory only |
 | Refresh token | 7 days, replaced at each use | `HttpOnly`, `SameSite=Strict` cookie; only its hash is in the database |
+| Recovery code | Until used or replaced | Works once, then a new one is shown; only its hash is in the database |
 | Password link | 72 hours for a new person, 1 hour for a reset | Works once; only its hash is in the database |
 
 Passwords are hashed with Argon2id. Using a replaced refresh token ends the
