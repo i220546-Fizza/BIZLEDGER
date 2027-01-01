@@ -4,18 +4,21 @@ import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
 from app.core.errors import AppError
-from app.core.security import hash_token, new_token, verify_password
+from app.core.security import hash_password, hash_token, new_token, verify_password
 from app.models import AuthSession, User
 from app.services import audit, passwords, rate_limit
 
 # Two tabs can refresh at the same moment with the same token. For this long the
 # replaced token still answers, without being treated as stolen.
 ROTATION_GRACE = timedelta(seconds=10)
+
+# Any fixed number, as long as nothing else locks on it.
+REGISTRATION_LOCK = 7_201_801
 
 
 @dataclass(frozen=True)
@@ -67,6 +70,70 @@ def sign_in(session: Session, settings: Settings, email: str, password: str, ip:
         raise AppError(401, "invalid_credentials", "The email or password is not correct.")
 
     rate_limit.clear(session, pair)
+    return _start_session(session, settings, user, ip)
+
+
+def is_first_account(session: Session) -> bool:
+    return session.scalar(select(User.id).limit(1)) is None
+
+
+def registration_open(session: Session, settings: Settings) -> bool:
+    """Anyone may register, except that a public server needs its owner first.
+
+    Otherwise a stranger could become the owner, so there app.cli creates that account.
+    """
+    return not (settings.is_production and is_first_account(session))
+
+
+def register(
+    session: Session, settings: Settings, email: str, full_name: str, password: str, ip: str
+) -> tuple[SignIn, str]:
+    """Create an account, sign it in and return its recovery code.
+
+    The first account owns the installation. Every later one belongs to no company,
+    so it sees no records until an administrator adds it to one.
+    """
+    rate_limit.check(session, f"register-ip:{ip}", limit=20, minutes=60)
+    # Held until the commit, so two requests cannot both be the first.
+    session.execute(select(func.pg_advisory_xact_lock(REGISTRATION_LOCK)))
+    if not registration_open(session, settings):
+        raise AppError(
+            403,
+            "registration_closed",
+            "The owner's account has to be created on the server before anyone can register.",
+        )
+    if find_user(session, email):
+        raise AppError(
+            409,
+            "account_exists",
+            "An account with this email already exists. Sign in, or reset its password.",
+        )
+    user = User(
+        id=uuid.uuid4(),
+        email=normalise_email(email),
+        full_name=full_name,
+        is_super_admin=is_first_account(session),
+    )
+    passwords.check_strength(user, password)
+    user.password_hash = hash_password(password)
+    session.add(user)
+    session.flush()
+    code = passwords.new_recovery_code(user)
+    action = "account.super_admin_registered" if user.is_super_admin else "account.registered"
+    audit.record(session, action, subject=user.email, actor=user, ip=ip)
+    return _start_session(session, settings, user, ip), code
+
+
+def create_recovery_code(session: Session, user: User, password: str, ip: str) -> str:
+    """Replace the code. Needs the password, so an unattended screen cannot give it away."""
+    _check_current_password(session, user, password)
+    code = passwords.new_recovery_code(user)
+    audit.record(session, "account.recovery_code_created", subject=user.email, actor=user, ip=ip)
+    session.commit()
+    return code
+
+
+def _start_session(session: Session, settings: Settings, user: User, ip: str) -> SignIn:
     secret = new_token()
     row = AuthSession(
         id=uuid.uuid4(),
@@ -129,10 +196,14 @@ def sign_out(session: Session, token: str | None, ip: str) -> None:
 def change_password(
     session: Session, user: User, session_id: uuid.UUID, current: str, new: str, ip: str
 ) -> None:
-    rate_limit.check(session, f"change-password:{user.id}", limit=10, minutes=15)
-    if not verify_password(current, user.password_hash):
-        raise AppError(400, "wrong_password", "The current password is not correct.")
+    _check_current_password(session, user, current)
     passwords.change(session, user, new, keep=session.get(AuthSession, session_id), ip=ip)
+
+
+def _check_current_password(session: Session, user: User, password: str) -> None:
+    rate_limit.check(session, f"change-password:{user.id}", limit=10, minutes=15)
+    if not verify_password(password, user.password_hash):
+        raise AppError(400, "wrong_password", "The current password is not correct.")
 
 
 def request_reset(session: Session, settings: Settings, email: str, ip: str) -> None:

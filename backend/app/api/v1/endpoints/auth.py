@@ -15,7 +15,13 @@ from app.schemas.auth import (
     CurrentUser,
     ForgotPasswordRequest,
     LoginRequest,
+    RecoveryCodeRead,
+    RecoveryCodeRequest,
+    RegisteredRead,
+    RegisterRequest,
+    ResetWithCodeRequest,
     SetPasswordRequest,
+    SignInOptions,
     SignInRead,
 )
 from app.services import auth, email, passwords, rate_limit
@@ -54,6 +60,46 @@ def _respond(response: Response, result: auth.SignIn) -> SignInRead:
 def login(data: LoginRequest, response: Response, session: SessionDep, ip: ClientIP) -> SignInRead:
     """Sign in. The refresh token is set as an HttpOnly cookie."""
     return _respond(response, auth.sign_in(session, get_settings(), data.email, data.password, ip))
+
+
+@router.get("/options")
+def read_options(session: SessionDep) -> SignInOptions:
+    settings = get_settings()
+    return SignInOptions(
+        registration_open=auth.registration_open(session, settings),
+        first_account=auth.is_first_account(session),
+        email_reset=email.is_configured(settings),
+    )
+
+
+@router.post("/register", status_code=201)
+def register(
+    data: RegisterRequest, response: Response, session: SessionDep, ip: ClientIP
+) -> RegisteredRead:
+    """Create an account and sign in. Only the very first one has access to any company."""
+    result, code = auth.register(
+        session, get_settings(), data.email, data.full_name, data.password, ip
+    )
+    return RegisteredRead(**_respond(response, result).model_dump(), recovery_code=code)
+
+
+@router.post("/recovery-code", status_code=201)
+def create_recovery_code(
+    data: RecoveryCodeRequest, caller: CallerDep, session: SessionDep
+) -> RecoveryCodeRead:
+    """Replace your own recovery code."""
+    code = auth.create_recovery_code(session, caller.user, data.current_password, caller.ip)
+    return RecoveryCodeRead(recovery_code=code)
+
+
+@router.post("/reset-with-code")
+def reset_with_code(
+    data: ResetWithCodeRequest, session: SessionDep, ip: ClientIP
+) -> RecoveryCodeRead:
+    """Set a forgotten password. The code works once, and the answer holds the next one."""
+    rate_limit.check(session, f"reset-code-ip:{ip}", limit=20, minutes=15)
+    code = passwords.reset_with_code(session, data.email, data.recovery_code, data.password, ip)
+    return RecoveryCodeRead(recovery_code=code)
 
 
 @router.post("/refresh")

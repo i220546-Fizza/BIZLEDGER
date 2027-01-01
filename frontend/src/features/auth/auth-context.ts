@@ -6,15 +6,24 @@ export const userSchema = z.object({
   email: z.string(),
   full_name: z.string(),
   is_super_admin: z.boolean(),
+  has_recovery_code: z.boolean(),
 })
 
 export type User = z.infer<typeof userSchema>
+
+export type NewAccount = { full_name: string; email: string; password: string }
 
 type Auth = {
   /** 'offline' means the server could not be asked, so sign-in state is unknown. */
   status: 'checking' | 'signed-in' | 'signed-out' | 'offline'
   user: User | null
   signIn: (email: string, password: string) => Promise<void>
+  /**
+   * Creates an account. The app opens only when `enter` is called, so that the
+   * recovery code can be shown first.
+   */
+  register: (account: NewAccount) => Promise<{ recoveryCode: string; enter: () => void }>
+  reloadUser: () => Promise<unknown>
   signOut: () => Promise<void>
   retry: () => void
 }

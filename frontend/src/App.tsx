@@ -24,6 +24,7 @@ import { ProductsPage } from '@/pages/products-page'
 import { QuotationEditPage } from '@/pages/quotation-edit-page'
 import { QuotationPage } from '@/pages/quotation-page'
 import { QuotationsPage } from '@/pages/quotations-page'
+import { RegisterPage } from '@/pages/register-page'
 import { ReportsPage } from '@/pages/reports-page'
 import { SetPasswordPage } from '@/pages/set-password-page'
 import { SettingsPage } from '@/pages/settings-page'
@@ -32,6 +33,7 @@ export function App() {
   return (
     <Routes>
       <Route path="login" element={<LoginPage />} />
+      <Route path="register" element={<RegisterPage />} />
       <Route path="forgot-password" element={<ForgotPasswordPage />} />
       <Route path="set-password" element={<SetPasswordPage />} />
       <Route element={<RequireAuth />}>

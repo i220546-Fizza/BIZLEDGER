@@ -5,7 +5,7 @@ import { Notice } from '@/components/notice'
 import { Button } from '@/components/ui/button'
 import { Field } from '@/components/ui/field'
 import { Input, NativeSelect } from '@/components/ui/input'
-import { errorMessage } from '@/lib/api'
+import { ApiError, errorMessage } from '@/lib/api'
 import { PasswordLinkResult } from './password-link-result'
 import { useAddEmployee, useRoles } from './use-employees'
 
@@ -41,6 +41,29 @@ export function AddEmployee({ companyId }: { companyId: string }) {
           </p>
         )}
       </>
+    )
+  }
+
+  const registered = add.error instanceof ApiError && add.error.code === 'registered_account'
+  if (registered && add.variables) {
+    const answer = (registered_account: 'keep' | 'replace') =>
+      add.mutate({ ...add.variables, registered_account })
+    return (
+      <div className="space-y-4">
+        <Notice tone="problem">{errorMessage(add.error)}</Notice>
+        <div className="space-y-2">
+          <Button className="w-full" onClick={() => answer('keep')}>
+            It was them, give access
+          </Button>
+          <Button variant="outline" className="w-full" onClick={() => answer('replace')}>
+            It was someone else, replace the account
+          </Button>
+        </div>
+        <p className="text-sm text-muted-foreground">
+          Replacing signs out whoever registered and gives you a password link for{' '}
+          {add.variables.full_name}.
+        </p>
+      </div>
     )
   }
 

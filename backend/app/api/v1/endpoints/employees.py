@@ -79,4 +79,4 @@ def update_user(
 ) -> UserRead:
     """Activate or deactivate an account in every company at once."""
     user = employees.set_user_active(session, user_id, data.is_active, caller.user, caller.ip)
-    return employees.read_user(user)
+    return employees.read_user(session, user)

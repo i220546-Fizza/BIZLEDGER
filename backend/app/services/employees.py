@@ -1,6 +1,6 @@
 import uuid
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session, joinedload
 
 from app.core.config import Settings
@@ -88,6 +88,20 @@ def add_member(
                 "This person has not set a password yet. Add them after they have signed in once.",
             )
 
+        if access.is_unclaimed(session, user):
+            # Registering does not prove that the email address is theirs.
+            if data.registered_account is None:
+                raise AppError(
+                    409,
+                    "registered_account",
+                    f"{user.full_name} registered an account with this email on "
+                    f"{user.created_at:%d %B %Y}. Anyone can type any email when they "
+                    "register, so ask this person whether it was them.",
+                )
+            if data.registered_account == "replace":
+                _take_back(session, user, data.full_name)
+                is_new = True
+
     member = CompanyMember(
         id=uuid.uuid4(), company_id=company.id, user_id=user.id, role_code=role.code
     )
@@ -106,6 +120,14 @@ def add_member(
         session.commit()
         return member, None
     return member, _issue_link(session, settings, user, may_see_link=True)
+
+
+def _take_back(session: Session, user: User, full_name: str) -> None:
+    """Shut out whoever registered the account, so that it can be invited afresh."""
+    user.full_name = full_name
+    user.password_hash = None
+    user.recovery_code_hash = None
+    session.execute(delete(AuthSession).where(AuthSession.user_id == user.id))
 
 
 def update_member(
@@ -177,16 +199,19 @@ def create_password_link(
 
 
 def list_users(session: Session) -> list[UserRead]:
-    return [read_user(user) for user in session.scalars(select(User).order_by(User.full_name))]
+    return [
+        read_user(session, user) for user in session.scalars(select(User).order_by(User.full_name))
+    ]
 
 
-def read_user(user: User) -> UserRead:
+def read_user(session: Session, user: User) -> UserRead:
     return UserRead(
         id=user.id,
         full_name=user.full_name,
         email=user.email,
         is_super_admin=user.is_super_admin,
         status=_account_status(user),
+        has_company=access.has_company(session, user),
     )
 
 

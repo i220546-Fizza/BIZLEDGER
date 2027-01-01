@@ -35,6 +35,9 @@ exports, the containers and the web server, and checked all dependencies.
 - **Pillow 13.0.0 has a published weakness, CVE-2026-137940,** without a fixed version
   on 27 December 2026. It crashes programs that use Pillow's `ImageMath` with special TIFF
   files. BizLedger does not use `ImageMath`. Update Pillow when a fix is out.
+- Anyone who can open the app can register, and email addresses are not verified. A new
+  account sees no records, and an administrator confirms the person before giving access.
+  The Register page does reveal whether an email already has an account.
 - There is no second sign-in step (such as a code from a phone).
 - Backups are not encrypted. See [backups](backups.md).
 - When email is off, an administrator sees the password links they create.

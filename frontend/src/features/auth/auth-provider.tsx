@@ -2,9 +2,10 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { z } from 'zod'
 import { api, ApiError, apiVoid, setAccessToken, setRefreshHandler } from '@/lib/api'
-import { AuthContext, userSchema, type User } from './auth-context'
+import { AuthContext, userSchema, type NewAccount, type User } from './auth-context'
 
 const signInSchema = z.object({ access_token: z.string(), user: userSchema })
+const registeredSchema = signInSchema.extend({ recovery_code: z.string() })
 
 type State = { status: 'checking' | 'signed-in' | 'signed-out' | 'offline'; user: User | null }
 
@@ -58,6 +59,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         queryClient.clear()
         accept(result)
       },
+      async register(account: NewAccount) {
+        const result = await api('/auth/register', registeredSchema, {
+          method: 'POST',
+          body: account,
+          anonymous: true,
+        })
+        return {
+          recoveryCode: result.recovery_code,
+          enter() {
+            queryClient.clear()
+            accept(result)
+          },
+        }
+      },
+      reloadUser: refresh,
       async signOut() {
         await apiVoid('/auth/logout', { method: 'POST', anonymous: true })
         forget()

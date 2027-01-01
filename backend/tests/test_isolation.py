@@ -17,6 +17,9 @@ PUBLIC = {
     ("get", "/api/v1/health"),
     ("get", "/api/v1/health/live"),
     ("post", "/api/v1/auth/login"),
+    ("get", "/api/v1/auth/options"),
+    ("post", "/api/v1/auth/register"),
+    ("post", "/api/v1/auth/reset-with-code"),
     ("post", "/api/v1/auth/refresh"),
     ("post", "/api/v1/auth/logout"),
     ("post", "/api/v1/auth/forgot-password"),
@@ -143,6 +146,7 @@ def body_for(method: str, path: str) -> dict:
         },
         ("patch", "/api/v1/companies/{company_id}/employees/{employee_id}"): {"is_active": False},
         ("patch", "/api/v1/users/{user_id}"): {"is_active": False},
+        ("post", "/api/v1/auth/recovery-code"): {"current_password": "x"},
         ("post", "/api/v1/auth/change-password"): {
             "current_password": "x",
             "new_password": "long enough password",
@@ -180,6 +184,26 @@ def test_admin_of_one_company_cannot_touch_another(world, method, path):
     world.session.refresh(world.hashir)
     assert world.hashir.is_active
     assert world.hashir.phone is None
+
+
+def test_registered_account_reaches_no_company(world):
+    world.user("owner@example.com", is_super_admin=True)
+    data = {"email": "new@example.com", "full_name": "New", "password": "long enough password"}
+    registered = world.client.post("/api/v1/auth/register", json=data).json()
+    headers = {"Authorization": f"Bearer {registered['access_token']}"}
+
+    assert world.client.get("/api/v1/companies", headers=headers).json() == []
+    for method, path in COMPANY_ROUTES:
+        response = world.client.request(
+            method, fill(path, world.everfine.id), headers=headers, **body_for(method, path)
+        )
+        assert response.status_code == (403 if path.endswith("/status") else 404), path
+        assert "Everfine" not in response.text
+    for method, path in (("get", "/api/v1/users"), ("post", "/api/v1/companies")):
+        response = world.client.request(
+            method, path, headers=headers, json={"name": "Mine"} if method == "post" else None
+        )
+        assert response.status_code == 403
 
 
 @pytest.mark.parametrize(("method", "path"), COMPANY_ROUTES)

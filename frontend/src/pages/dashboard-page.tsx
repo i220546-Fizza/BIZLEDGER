@@ -1,6 +1,8 @@
+import { Link } from 'react-router'
 import { Notice } from '@/components/notice'
 import { PageHeader } from '@/components/page-header'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useUser } from '@/features/auth/auth-context'
 import { useCompanySelection } from '@/features/companies/company-context'
 import { can } from '@/features/companies/use-companies'
 import { Figures } from '@/features/dashboard/figures'
@@ -12,13 +14,28 @@ import { useDashboard } from '@/features/dashboard/use-dashboard'
 import { errorMessage } from '@/lib/api'
 
 export function DashboardPage() {
-  const { selected, isPending: isChoosing } = useCompanySelection()
+  const user = useUser()
+  const { companies, selected, isPending: isChoosing } = useCompanySelection()
   const allowed = !selected || can(selected, 'invoices.view')
   const { data, error, isPending } = useDashboard(selected?.id ?? null, !isChoosing && allowed)
+
+  if (!isChoosing && companies.length === 0 && !user.is_super_admin) {
+    return (
+      <>
+        <PageHeader title="Dashboard" />
+        <NoRecoveryCode />
+        <Notice>
+          You do not have access to a company yet. Ask the owner or an administrator to add{' '}
+          {user.email} under Employees, then reload this page.
+        </Notice>
+      </>
+    )
+  }
 
   return (
     <>
       <PageHeader title="Dashboard" description={selected?.name ?? 'All companies'} />
+      <NoRecoveryCode />
       {!allowed && <Notice>Your role does not include sales figures.</Notice>}
       {error && <Notice tone="problem">{errorMessage(error)}</Notice>}
       {allowed && isPending && (
@@ -40,5 +57,19 @@ export function DashboardPage() {
         </div>
       )}
     </>
+  )
+}
+
+function NoRecoveryCode() {
+  const user = useUser()
+  if (user.has_recovery_code) return null
+  return (
+    <Notice>
+      You have no recovery code, so you could not reset a forgotten password yourself.{' '}
+      <Link to="/account" className="font-medium underline underline-offset-2">
+        Create one now
+      </Link>
+      .
+    </Notice>
   )
 }

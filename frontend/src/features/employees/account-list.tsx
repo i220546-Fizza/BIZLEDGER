@@ -18,7 +18,7 @@ export function AccountList() {
     <section aria-label="All accounts">
       <p className="mb-4 max-w-prose text-sm text-muted-foreground">
         Every account. Deactivating one signs the person out and blocks them in all companies. To
-        add someone or change a role, choose a company at the top.
+        add someone, give a registered person access or change a role, choose a company at the top.
       </p>
       {problem && <Notice tone="problem">{errorMessage(problem)}</Notice>}
       {isPending && <Skeleton className="h-36" role="status" aria-label="Loading accounts" />}
@@ -46,6 +46,11 @@ export function AccountList() {
                   </TableCell>
                   <TableCell>
                     <AccountStatus status={account.status} />
+                    {!account.has_company && (
+                      <span className="mt-1 block text-xs text-muted-foreground">
+                        No company, sees no records
+                      </span>
+                    )}
                   </TableCell>
                   <TableCell className="text-right">
                     {account.id === me.id ? (
