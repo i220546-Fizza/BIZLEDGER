@@ -448,6 +448,7 @@ def test_correction_credits_the_original_and_opens_a_draft(office):
     assert original["corrected_by"][0]["id"] == draft["id"]
     printed = office.pdf_text(f"credit-notes/{original['credit_notes'][0]['id']}")
     assert "CREDIT NOTE" in printed and "ST-1" in printed and "Wrong quantity" in printed
+    assert "Everfine Printers" not in printed
     assert error(office.act(original, "correct", 409, reason="Again")) == "nothing_to_credit"
 
 
@@ -521,7 +522,9 @@ def test_pdf_shows_the_whole_document(office):
         items=[LINE | {"description": "Printed <b>bag</b> & box", "discount": "50"}],
     )
     path = f"invoices/{invoice['id']}"
-    assert "DRAFT" in office.pdf_text(path)
+    draft = office.pdf_text(path)
+    assert "Not issued yet" in draft
+    assert "DRAFT" not in draft and "Everfine Printers" not in draft
 
     office.act(invoice, "approve")
     printed = office.pdf_text(path)
@@ -547,7 +550,7 @@ def test_pdf_shows_the_whole_document(office):
         "0301",
     ):
         assert expected in printed, expected
-    assert "DRAFT" not in printed
+    assert "DRAFT" not in printed and "Everfine Printers" not in printed
 
 
 def test_long_invoice_prints_every_line_on_numbered_pages(office):
