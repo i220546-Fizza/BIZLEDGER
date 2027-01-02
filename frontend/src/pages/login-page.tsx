@@ -6,6 +6,7 @@ import { Notice } from '@/components/notice'
 import { Button } from '@/components/ui/button'
 import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
+import { PasswordInput } from '@/components/ui/password-input'
 import { useAuth } from '@/features/auth/auth-context'
 import { AuthLayout } from '@/features/auth/auth-layout'
 import { useSignInOptions } from '@/features/auth/use-sign-in-options'
@@ -57,7 +58,7 @@ export function LoginPage() {
           <Input type="email" autoComplete="username" {...register('email')} />
         </Field>
         <Field label="Password" error={errors.password?.message}>
-          <Input type="password" autoComplete="current-password" {...register('password')} />
+          <PasswordInput autoComplete="current-password" {...register('password')} />
         </Field>
         <Button type="submit" className="w-full" disabled={isSubmitting}>
           Sign in

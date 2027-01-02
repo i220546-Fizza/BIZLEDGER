@@ -6,7 +6,7 @@ import { z } from 'zod'
 import { Notice } from '@/components/notice'
 import { Button } from '@/components/ui/button'
 import { Field } from '@/components/ui/field'
-import { Input } from '@/components/ui/input'
+import { PasswordInput } from '@/components/ui/password-input'
 import { AuthLayout } from '@/features/auth/auth-layout'
 import { newPassword } from '@/features/auth/password-schema'
 import { apiVoid, errorMessage } from '@/lib/api'
@@ -65,10 +65,10 @@ export function SetPasswordPage() {
           hint="At least 10 characters. A few unrelated words work well."
           error={errors.password?.message}
         >
-          <Input type="password" autoComplete="new-password" {...register('password')} />
+          <PasswordInput autoComplete="new-password" {...register('password')} />
         </Field>
         <Field label="Repeat the password" error={errors.repeat?.message}>
-          <Input type="password" autoComplete="new-password" {...register('repeat')} />
+          <PasswordInput autoComplete="new-password" {...register('repeat')} />
         </Field>
         <Button type="submit" className="w-full" disabled={isSubmitting}>
           Save password
