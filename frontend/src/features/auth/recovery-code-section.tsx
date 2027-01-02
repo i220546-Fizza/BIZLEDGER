@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { Notice } from '@/components/notice'
 import { Button } from '@/components/ui/button'
 import { Field } from '@/components/ui/field'
-import { Input } from '@/components/ui/input'
+import { PasswordInput } from '@/components/ui/password-input'
 import { api, errorMessage } from '@/lib/api'
 import { useAuth, useUser } from './auth-context'
 import { RecoveryCode } from './recovery-code'
@@ -49,8 +49,7 @@ export function RecoveryCodeSection() {
               : 'With a recovery code you can set a new password yourself if you forget yours.'}
           </p>
           <Field label="Your password">
-            <Input
-              type="password"
+            <PasswordInput
               autoComplete="current-password"
               value={password}
               onChange={(event) => setPassword(event.target.value)}

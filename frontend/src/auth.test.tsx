@@ -51,6 +51,22 @@ describe('sign-in', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('not correct')
   })
 
+  it('shows and hides the typed password without submitting', async () => {
+    const user = userEvent.setup()
+    const { calls } = renderApp('/login', SIGNED_OUT)
+    const password = await screen.findByLabelText('Password')
+    await user.type(password, 'a password')
+    expect(password).toHaveAttribute('type', 'password')
+
+    await user.click(screen.getByRole('button', { name: 'Show password' }))
+    expect(password).toHaveAttribute('type', 'text')
+    expect(password).toHaveValue('a password')
+
+    await user.click(screen.getByRole('button', { name: 'Hide password' }))
+    expect(password).toHaveAttribute('type', 'password')
+    expect(calls.map((call) => call.route)).not.toContain('POST /auth/login')
+  })
+
   it('does not treat a server failure as a sign-out', async () => {
     renderApp('/', { 'POST /auth/refresh': { status: 502, body: null } })
     expect(await screen.findByText('BizLedger is not reachable')).toBeInTheDocument()

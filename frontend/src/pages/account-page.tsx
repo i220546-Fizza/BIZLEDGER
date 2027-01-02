@@ -5,7 +5,7 @@ import { Notice } from '@/components/notice'
 import { PageHeader } from '@/components/page-header'
 import { Button } from '@/components/ui/button'
 import { Field } from '@/components/ui/field'
-import { Input } from '@/components/ui/input'
+import { PasswordInput } from '@/components/ui/password-input'
 import { useUser } from '@/features/auth/auth-context'
 import { RecoveryCodeSection } from '@/features/auth/recovery-code-section'
 import { newPassword } from '@/features/auth/password-schema'
@@ -58,17 +58,17 @@ export function AccountPage() {
           )}
           <form onSubmit={submit} noValidate className="space-y-4">
             <Field label="Current password" error={errors.current?.message}>
-              <Input type="password" autoComplete="current-password" {...register('current')} />
+              <PasswordInput autoComplete="current-password" {...register('current')} />
             </Field>
             <Field
               label="New password"
               hint="At least 10 characters."
               error={errors.password?.message}
             >
-              <Input type="password" autoComplete="new-password" {...register('password')} />
+              <PasswordInput autoComplete="new-password" {...register('password')} />
             </Field>
             <Field label="Repeat the new password" error={errors.repeat?.message}>
-              <Input type="password" autoComplete="new-password" {...register('repeat')} />
+              <PasswordInput autoComplete="new-password" {...register('repeat')} />
             </Field>
             <Button type="submit" disabled={isSubmitting}>
               Change password
