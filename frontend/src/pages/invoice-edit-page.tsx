@@ -15,7 +15,7 @@ export function InvoiceEditPage() {
   const { invoiceId } = useParams()
   return (
     <CompanyRequired
-      title={invoiceId ? 'Edit draft' : 'New invoice'}
+      title={invoiceId ? 'Edit draft' : 'New cash memo'}
       permission="invoices.create"
     >
       {(company) =>
@@ -33,8 +33,8 @@ function NewInvoice({ company }: { company: CompanySummary }) {
   const { data: settings, error } = useDocumentSettings(company.id)
   return (
     <>
-      <BackLink to="/invoices">Invoices</BackLink>
-      <PageHeader title="New invoice" description={`For ${company.name}`} />
+      <BackLink to="/invoices">Cash memos</BackLink>
+      <PageHeader title="New cash memo" description={`For ${company.name}`} />
       {error && <Notice tone="problem">{errorMessage(error)}</Notice>}
       {settings ? <InvoiceForm companyId={company.id} settings={settings} /> : <Loading />}
     </>
@@ -46,7 +46,7 @@ function EditDraft({ company, invoiceId }: { company: CompanySummary; invoiceId:
   const { data: invoice, error } = useInvoice(company.id, invoiceId)
   return (
     <>
-      <BackLink to={`/invoices/${invoiceId}`}>Back to the invoice</BackLink>
+      <BackLink to={`/invoices/${invoiceId}`}>Back to the cash memo</BackLink>
       <PageHeader title="Edit draft" description={company.name} />
       {error && <Notice tone="problem">{errorMessage(error)}</Notice>}
       {invoice?.corrects && (
@@ -67,5 +67,5 @@ function EditDraft({ company, invoiceId }: { company: CompanySummary; invoiceId:
 }
 
 function Loading() {
-  return <Skeleton className="h-96" role="status" aria-label="Loading invoice" />
+  return <Skeleton className="h-96" role="status" aria-label="Loading cash memo" />
 }

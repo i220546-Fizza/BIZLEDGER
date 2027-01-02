@@ -4,7 +4,7 @@ from datetime import date
 from fastapi import APIRouter
 
 from app.api.deps import CanManagePayments, CanViewPayments
-from app.api.pdf import PDFResponse, pdf_response
+from app.api.pdf import Paper, PDFResponse, pdf_response
 from app.db.session import SessionDep
 from app.documents import build
 from app.schemas.common import Page
@@ -110,7 +110,7 @@ def read_payment_history(
 
 @router.get("/{payment_id}/receipt", response_class=PDFResponse)
 def read_receipt(
-    payment_id: uuid.UUID, session: SessionDep, allowed: CanViewPayments
+    payment_id: uuid.UUID, session: SessionDep, allowed: CanViewPayments, paper: Paper = "A4"
 ) -> PDFResponse:
     payment = payments.get(session, allowed.company, payment_id)
-    return pdf_response(build.receipt_pdf(payment), payment.number)
+    return pdf_response(build.receipt_pdf(payment, paper), payment.number)

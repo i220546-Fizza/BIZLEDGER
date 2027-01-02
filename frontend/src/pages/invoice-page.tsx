@@ -24,10 +24,10 @@ import { formatMoney } from '@/lib/money'
 export function InvoicePage() {
   const { invoiceId = '' } = useParams()
   return (
-    <CompanyRequired title="Invoice" permission="invoices.view">
+    <CompanyRequired title="Cash memo" permission="invoices.view">
       {(company) => (
         <>
-          <BackLink to="/invoices">Invoices</BackLink>
+          <BackLink to="/invoices">Cash memos</BackLink>
           <InvoiceDetails key={invoiceId} company={company} invoiceId={invoiceId} />
         </>
       )}
@@ -38,11 +38,11 @@ export function InvoicePage() {
 function InvoiceDetails({ company, invoiceId }: { company: CompanySummary; invoiceId: string }) {
   const { data: invoice, error, isPending } = useInvoice(company.id, invoiceId)
 
-  if (isPending) return <Skeleton className="h-96" role="status" aria-label="Loading invoice" />
+  if (isPending) return <Skeleton className="h-96" role="status" aria-label="Loading cash memo" />
   if (error) {
     return (
       <>
-        <PageHeader title="Invoice" description={company.name} />
+        <PageHeader title="Cash memo" description={company.name} />
         <Notice tone="problem">{errorMessage(error)}</Notice>
       </>
     )
@@ -51,12 +51,12 @@ function InvoiceDetails({ company, invoiceId }: { company: CompanySummary; invoi
   return (
     <div className="max-w-5xl">
       <PageHeader
-        title={invoice.number ?? 'Draft invoice'}
+        title={invoice.number ?? 'Draft cash memo'}
         description={`${KINDS[invoice.kind]}, ${company.name}`}
         action={
           <DocumentButtons
             path={`${path}/invoices/${invoice.id}/pdf`}
-            fileName={invoice.number ?? 'draft-invoice'}
+            fileName={invoice.number ?? 'draft-cash-memo'}
           />
         }
       />
@@ -139,17 +139,17 @@ function Messages({ company, invoice }: { company: CompanySummary; invoice: Invo
           )}
           .
           {invoice.quotation.total !== invoice.total &&
-            ` The quoted total was ${formatMoney(invoice.quotation.total)}, which differs from this invoice.`}
+            ` The quoted total was ${formatMoney(invoice.quotation.total)}, which differs from this cash memo.`}
         </Notice>
       )}
       {invoice.corrects && (
         <Notice>
-          This invoice replaces {link(invoice.corrects.id, invoice.corrects.number ?? 'a draft')}.
+          This cash memo replaces {link(invoice.corrects.id, invoice.corrects.number ?? 'a draft')}.
         </Notice>
       )}
       {invoice.corrected_by.map(({ id, number }) => (
         <Notice key={id}>
-          This invoice was credited and replaced by {link(id, number ?? 'a new draft')}.
+          This cash memo was credited and replaced by {link(id, number ?? 'a new draft')}.
         </Notice>
       ))}
     </>

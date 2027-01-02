@@ -50,7 +50,7 @@ export function EmailSettings({
   return (
     <SettingsSection
       title="Email"
-      description="The mailbox this company sends invoices, quotations and receipts from. Your email provider gives you these details."
+      description="The mailbox this company sends cash memos, quotations and receipts from. Your email provider gives you these details."
     >
       {error && <Notice tone="problem">{errorMessage(error)}</Notice>}
       {data && !data.can_save_password && (

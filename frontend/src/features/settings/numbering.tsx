@@ -10,8 +10,8 @@ import { SettingsSection } from './settings-section'
 import { useSaveSequence, useSequences, type Sequence } from './use-settings'
 
 const LABELS = {
-  sales_tax: 'Sales tax invoices',
-  non_tax: 'Non-tax invoices',
+  sales_tax: 'Sales tax cash memos',
+  non_tax: 'Non-tax cash memos',
   credit_note: 'Credit notes',
   quotation: 'Quotations',
   receipt: 'Payment receipts',
@@ -29,7 +29,7 @@ export function Numbering({ companyId }: { companyId: string }) {
   return (
     <SettingsSection
       title="Document numbers"
-      description="Numbers are given in order when an invoice is approved, a quotation is issued or a payment is recorded. To continue from your paper documents, set the next number here."
+      description="Numbers are given in order when a cash memo is approved, a quotation is issued or a payment is recorded. To continue from your paper documents, set the next number here."
     >
       {error && <Notice tone="problem">{errorMessage(error)}</Notice>}
       <div className="space-y-5">

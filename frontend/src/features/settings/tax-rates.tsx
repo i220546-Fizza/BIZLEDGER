@@ -41,12 +41,12 @@ export function TaxRates({ companyId, editable }: { companyId: string; editable:
   return (
     <SettingsSection
       title="Sales tax rates"
-      description="An invoice uses the rate in force on its date. Zero-rated and exempt items are always 0%. Approved invoices keep their rate."
+      description="A cash memo uses the rate in force on its date. Zero-rated and exempt items are always 0%. Approved cash memos keep their rate."
     >
       {problem && <Notice tone="problem">{errorMessage(problem)}</Notice>}
       {rates?.length === 0 && (
         <p className="text-sm text-muted-foreground">
-          No rates yet. Sales tax invoices need one. Check the current rates with your tax adviser.
+          No rates yet. Sales tax cash memos need one. Check the current rates with your tax adviser.
         </p>
       )}
       <ul className="divide-y text-sm">

@@ -122,7 +122,7 @@ export function PaymentForm({ companyId, start }: { companyId: string; start: St
         </div>
 
         <div className="mt-8 mb-3 flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-base font-semibold">Invoices this pays</h2>
+          <h2 className="text-base font-semibold">Cash memos this pays</h2>
           {targets.length > 0 && (
             <Button
               variant="outline"

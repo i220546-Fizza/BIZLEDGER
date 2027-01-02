@@ -47,10 +47,10 @@ def _find(
     if document_type == "invoice":
         invoice = invoices.get(session, company, document_id)
         if invoice.finalized_at is None or invoice.status == "cancelled":
-            raise AppError(409, "wrong_status", "Only an approved invoice can be emailed.")
+            raise AppError(409, "wrong_status", "Only an approved cash memo can be emailed.")
         return Attached(
             invoice,
-            f"invoice {invoice.number}",
+            f"cash memo {invoice.number}",
             lambda: build.invoice_pdf(session, company, invoice),
         )
     if document_type == "quotation":

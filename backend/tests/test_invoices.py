@@ -9,6 +9,7 @@ from decimal import Decimal
 
 import pytest
 from PIL import Image
+from pypdf import PdfReader
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 
@@ -74,7 +75,7 @@ def test_non_tax_invoice_never_has_tax(office):
     assert invoice["prices_include_tax"] is False
     assert invoice["items"][0]["tax_category"] is None
     printed = office.pdf_text(f"invoices/{invoice['id']}")
-    assert "NON-TAX INVOICE" in printed
+    assert "NON-TAX CASH MEMO" in printed and "Memo No." in printed
     assert "Sales Tax" not in printed and "SALES TAX" not in printed
 
 
@@ -531,6 +532,7 @@ def test_pdf_shows_the_whole_document(office):
 
     for expected in (
         "SALES TAX INVOICE",
+        "Inv. No.",
         "ST-1",
         "PO-55",
         "SELLER-NTN",
@@ -567,6 +569,60 @@ def test_long_invoice_prints_every_line_on_numbered_pages(office):
     assert sum("TOTAL AMOUNT" in page for page in printed) == 1
     assert f"Page 1 of {len(printed)}" in printed[0]
     assert all("ST-1" in page for page in printed)
+
+
+def _read(office, path) -> PdfReader:
+    return PdfReader(io.BytesIO(office.request("GET", path).content))
+
+
+def test_every_document_prints_on_a4_and_a5(office):
+    invoice = office.approved(due_date=str(office.today), payment_terms="30 days")
+    line = {"invoice_item_id": invoice["items"][0]["id"], "quantity": "1"}
+    invoice = office.act(invoice, "credit-notes", 201, reason="Returned", items=[line])
+    quotation = office.post(
+        "quotations",
+        office.content(valid_until=str(office.today)),
+    )
+    payment = office.post(
+        "payments",
+        {
+            "request_id": str(uuid.uuid4()),
+            "customer_id": office.customer["id"],
+            "amount": "100",
+            "paid_on": str(office.today),
+            "method": "cash",
+            "allocations": [{"invoice_id": invoice["id"], "amount": "100"}],
+        },
+    )
+    paths = [
+        f"invoices/{invoice['id']}/pdf",
+        f"credit-notes/{invoice['credit_notes'][0]['id']}/pdf",
+        f"quotations/{quotation['id']}/pdf",
+        f"payments/{payment['id']}/receipt",
+    ]
+    for path in paths:
+        words = {}
+        for query, size in (("", (595, 842)), ("?paper=A4", (595, 842)), ("?paper=A5", (420, 595))):
+            pages = _read(office, path + query).pages
+            assert len(pages) == 1
+            assert tuple(round(float(side)) for side in pages[0].mediabox[2:]) == size
+            words[query] = sorted(pages[0].extract_text().split())
+        # The smaller sheet may break lines elsewhere, but loses nothing.
+        assert words["?paper=A5"] == words["?paper=A4"] == words[""]
+        office.request("GET", f"{path}?paper=A3", status=422)
+
+
+def test_long_document_continues_on_a5(office):
+    items = [LINE | {"description": f"Item number {n}\nsecond line"} for n in range(1, 41)]
+    invoice = office.approved(items=items, notes=" ".join(f"note{n}" for n in range(120)))
+
+    pages = _read(office, f"invoices/{invoice['id']}/pdf?paper=A5").pages
+    whole = "\n".join(page.extract_text() for page in pages)
+
+    assert all(re.search(rf"Item number {n}\b", whole) for n in range(1, 41))
+    assert all(re.search(rf"note{n}\b", whole) for n in range(120))
+    assert whole.count("TOTAL AMOUNT") == 1
+    assert f"Page {len(pages)} of {len(pages)}" in whole
 
 
 def test_company_design_is_used_and_checked(office):

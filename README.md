@@ -4,8 +4,8 @@ Invoicing, quotations and business records for more than one company, starting
 with Everfine Printers and Hashir Associates.
 
 **Status: all seven milestones are complete:** sign-in, company profiles, employees
-and permissions, customers, products, invoices with approval, credit notes and
-PDFs, quotations that become invoices, payments with receipts, emailing documents
+and permissions, customers, products, cash memos with approval, credit notes and
+PDFs, quotations that become cash memos, payments with receipts, emailing documents
 to customers, reports, daily backups, and the files to run it on a server with HTTPS.
 Nothing is deployed yet. What differs from the original brief is in
 [docs/brief-check.md](docs/brief-check.md).
@@ -92,33 +92,34 @@ docker compose up --build -d --wait
 If you come from Milestone 1, continue with step 3 above to create your account.
 Delete `BizLedger-old` once everything works.
 
-## Before your first invoice or quotation
+## Before your first cash memo or quotation
 
 Choose a company at the top, then:
 
 1. **Companies**, the company's name: add the address, phone, email, NTN, STRN,
-   bank details and logo. They are printed on invoices and quotations. A sales tax invoice
+   bank details and logo. They are printed on cash memos and quotations. A sales tax cash memo
    cannot be approved without the NTN and STRN.
 2. **Settings, Sales tax rates:** add each rate with the date it starts. BizLedger
    comes with no rates on purpose. Check them with your tax adviser.
-3. **Settings, Document numbers:** to continue from your paper invoices, set the
+3. **Settings, Document numbers:** to continue from your paper cash memos, set the
    next number (and an empty prefix, if you use none).
 4. **Settings, Document design:** set the colour, side strip, note and payment
    terms, and the usual terms and validity of your quotations.
 
-An invoice is a draft until someone approves it. Approval gives it its number and
+A cash memo is a draft until someone approves it. Approval gives it its number and
 locks it. How that works is in [docs/invoices.md](docs/invoices.md).
 
 A quotation gets its number when you issue it. Record the customer's answer, and
-convert an accepted quotation into an invoice draft with one button. See
+convert an accepted quotation into a cash memo draft with one button. See
 [docs/quotations.md](docs/quotations.md).
 
 ## Payments, email and reports
 
-- **Record payment** on an invoice, a customer or the Payments page. One payment can
-  settle several invoices, and what is left over stays on the customer's account.
+- **Record payment** on a cash memo, a customer or the Payments page. One payment can
+  settle several cash memos, and what is left over stays on the customer's account.
   See [docs/payments.md](docs/payments.md).
-- **Email to customer** on an approved invoice, an issued quotation or a payment
+- **View PDF, Print and Download** on A4 or A5. Choose the paper size next to them.
+- **Email to customer** on an approved cash memo, an issued quotation or a payment
   attaches the PDF. First choose the company and fill in **Settings, Email** with
   the details from your email provider, then use "Send a test to my address".
   Each company has its own mailbox. See [docs/email.md](docs/email.md).
@@ -238,6 +239,6 @@ backups/    Daily backups (not committed)
 ```
 
 More detail: [architecture](docs/architecture.md), [access control](docs/access-control.md),
-[invoices](docs/invoices.md), [quotations](docs/quotations.md), [payments](docs/payments.md),
+[cash memos](docs/invoices.md), [quotations](docs/quotations.md), [payments](docs/payments.md),
 [email](docs/email.md), [reports](docs/reports.md), [security](docs/security.md),
 [backups](docs/backups.md) and [deployment](docs/deployment.md).

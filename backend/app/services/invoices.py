@@ -113,7 +113,7 @@ def get(
         query = query.with_for_update().execution_options(populate_existing=True)
     invoice = session.scalar(query)
     if invoice is None:
-        raise AppError(404, "not_found", "Invoice not found in this company.")
+        raise AppError(404, "not_found", "Cash memo not found in this company.")
     return invoice
 
 
@@ -326,7 +326,7 @@ def mark_sent(
     allowed = (*OPEN, "paid")
     invoice = open_for(session, company, invoice_id, version, allowed, "marked as sent")
     if invoice.sent_at is not None:
-        raise AppError(409, "wrong_status", "This invoice is already marked as sent.")
+        raise AppError(409, "wrong_status", "This cash memo is already marked as sent.")
     note_sent(session, company, invoice, actor, ip)
     session.commit()
     session.refresh(invoice)
@@ -355,7 +355,9 @@ def cancel(
     invoice = open_for(session, company, invoice_id, version, allowed, "cancelled")
     if invoice.amount_credited or invoice.amount_paid:
         raise AppError(
-            409, "has_transactions", "This invoice has a payment or credit note. Use a credit note."
+            409,
+            "has_transactions",
+            "This cash memo has a payment or credit note. Use a credit note.",
         )
     _release_quotation(session, invoice)
     invoice.cancelled_at = datetime.now(UTC)
@@ -461,7 +463,7 @@ def open_for(
 ) -> Invoice:
     """Lock the invoice and check it is still what the user was looking at."""
     invoice = get(session, company, invoice_id, lock=True)
-    documents.check_open(invoice, version, statuses, action, "invoice")
+    documents.check_open(invoice, version, statuses, action, "cash memo")
     return invoice
 
 

@@ -1,8 +1,11 @@
-"""Draws a document on A4 in the layout of Everfine's printed sales tax invoice.
+"""Draws a document on A4 or A5 in the layout of Everfine's printed sales tax invoice.
 
 Heading in the centre, logo top right, buyer block left, seller block right, a
 table whose column lines run down the page, totals under the last columns, a
 signature line, and a pale strip on the right with the address.
+
+Everything is measured in A4 points. A5 is drawn on a smaller sheet and then reduced
+a little, so its letters stay larger than on an A4 page shrunk to fit.
 
 This module only draws what it is given. app.documents.build decides the content.
 """
@@ -10,9 +13,10 @@ This module only draws what it is given. app.documents.build decides the content
 import io
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Literal
 
 from reportlab.lib.colors import Color, HexColor, white
-from reportlab.lib.pagesizes import A4
+from reportlab.lib.pagesizes import A4, A5
 from reportlab.lib.utils import ImageReader, simpleSplit
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
@@ -23,22 +27,30 @@ REGULAR, BOLD = "Carlito", "Carlito-Bold"
 pdfmetrics.registerFont(TTFont(REGULAR, FONTS / "Carlito-Regular.ttf"))
 pdfmetrics.registerFont(TTFont(BOLD, FONTS / "Carlito-Bold.ttf"))
 
-PAGE_WIDTH, PAGE_HEIGHT = A4
+PaperSize = Literal["A4", "A5"]
+# The sheet, and how much the drawing is reduced on it. 10 point text is 8 point on A5.
+PAPERS = {"A4": (A4, 1.0), "A5": (A5, 0.8)}
 LEFT = 28
-STRIP_LEFT, STRIP_RIGHT = 492, 566
+# Distances from the right edge of the page.
+STRIP_LEFT, STRIP_RIGHT = 103, 29
 INK = HexColor("#262626")
 STRIP_COLOR = HexColor("#fafaf0")
 TEXT_SIZE, LINE = 10, 12.5
 ROW_GAP = 6
-TOP = 842 - 104
+# Distances from the top edge of the page.
+TOP = 104
+TITLE_LINE = 82
+TITLE_SIZE = 26
+LOGO_BOTTOM = 102
 FOOTNOTE_SIZE, FOOTNOTE_LINE = 8.5, 10
 TOTALS_HEIGHT = 24
 # The table ends here, or higher when there are many footnotes.
 LOWEST_TABLE_BOTTOM = 135
 FOOTNOTES_END = 80
-MOST_FOOTNOTES = 16
-# The buyer and seller blocks shrink rather than push the table below this.
-HIGHEST_BLOCK_END = 520
+MOST_FOOTNOTES = {"A4": 16, "A5": 8}
+# The buyer and seller blocks shrink rather than reach further down than this,
+# also measured from the top.
+LOWEST_BLOCK_END = 322
 
 
 @dataclass(frozen=True)
@@ -73,27 +85,37 @@ class Document:
     watermark: str | None = None
 
 
-def render(document: Document) -> bytes:
+def render(document: Document, paper: PaperSize = "A4") -> bytes:
     """Return the PDF. Long tables continue on further pages."""
     buffer = io.BytesIO()
-    canvas = Canvas(buffer, pagesize=A4)
+    canvas = Canvas(buffer, pagesize=PAPERS[paper][0])
     canvas.setTitle(document.title)
     canvas.setAuthor(document.seller_name)
-    _Page(canvas, document).draw()
+    _Page(canvas, document, paper).draw()
     canvas.save()
     return buffer.getvalue()
 
 
 class _Page:
-    def __init__(self, canvas: Canvas, document: Document) -> None:
+    def __init__(self, canvas: Canvas, document: Document, paper: PaperSize) -> None:
         self.canvas = canvas
         self.doc = document
+        (width, height), self.scale = PAPERS[paper]
+        self.width, self.height = width / self.scale, height / self.scale
+        self.strip_left, self.strip_right = self.width - STRIP_LEFT, self.width - STRIP_RIGHT
+        self.top = self.height - TOP
+        self.most_footnotes = MOST_FOOTNOTES[paper]
         self.accent = HexColor(document.accent)
-        self.right_edge = STRIP_LEFT - 5 if document.side_strip else PAGE_WIDTH - LEFT
+        self.right_edge = (self.strip_left - 5) if document.side_strip else self.width - LEFT
         width = self.right_edge - LEFT
         self.edges = [LEFT]
-        for column in document.columns:
-            self.edges.append(self.edges[-1] + width * column.share)
+        shares = [column.share for column in document.columns]
+        if paper == "A5" and document.columns[0].align == "center":
+            # Quantities such as "10,000 pcs" need the room more than the description.
+            shares[0] += 0.03
+            shares[1] -= 0.03
+        for share in shares:
+            self.edges.append(self.edges[-1] + width * share)
         self.blocks = self._measure_blocks()
         self.first_total = self.edges[len(document.columns) - len(document.totals)]
         self.footnotes = self._wrap_footnotes()
@@ -127,7 +149,7 @@ class _Page:
         for number, text in enumerate(self.text_pages, start=len(pages) + 1):
             self._frame()
             self._title()
-            y = TOP - FOOTNOTE_LINE
+            y = self.top - FOOTNOTE_LINE
             for line in text:
                 self._text(LEFT + 4, y, line, size=FOOTNOTE_SIZE)
                 y -= FOOTNOTE_LINE
@@ -166,7 +188,7 @@ class _Page:
 
     def _split_text_pages(self) -> list[list[str]]:
         """Move footnotes to pages of their own when they would crowd out the table."""
-        if len(self.footnotes) <= MOST_FOOTNOTES:
+        if len(self.footnotes) <= self.most_footnotes:
             return []
         width = self.right_edge - LEFT - 8
         lines = [" ".join(self.doc.left[0]), ""]
@@ -175,7 +197,7 @@ class _Page:
                 lines += self._wrap(paragraph, width, size=FOOTNOTE_SIZE) or [""]
             lines.append("")
         self.footnotes = ["Terms and notes are on the next page."]
-        room = int((TOP - FOOTNOTES_END) / FOOTNOTE_LINE)
+        room = int((self.top - FOOTNOTES_END) / FOOTNOTE_LINE)
         return [lines[start : start + room] for start in range(0, len(lines), room)]
 
     def _wrap_footnotes(self) -> list[str]:
@@ -196,8 +218,8 @@ class _Page:
 
     def _measure_blocks(self) -> dict:
         """Wrap the buyer and seller blocks, in smaller type if they are very long."""
-        size = TEXT_SIZE
-        while (blocks := self._blocks_at(size))["bottom"] < HIGHEST_BLOCK_END and size > 4:
+        size, lowest = TEXT_SIZE, self.height - LOWEST_BLOCK_END
+        while (blocks := self._blocks_at(size))["bottom"] < lowest and size > 4:
             size -= 0.5
         return blocks
 
@@ -216,7 +238,7 @@ class _Page:
         return {
             "left": left,
             "right": right,
-            "bottom": TOP - max(heights),
+            "bottom": self.top - max(heights),
             "size": size,
             "line": line,
         }
@@ -225,10 +247,12 @@ class _Page:
 
     def _frame(self) -> None:
         doc, canvas = self.doc, self.canvas
+        # Starts every page, so the rest of the page is reduced with it.
+        canvas.scale(self.scale, self.scale)
         if doc.watermark:
             canvas.saveState()
             canvas.setFillColor(Color(0.64, 0.29, 0.17, alpha=0.13))
-            canvas.translate(LEFT + (self.right_edge - LEFT) / 2, 400)
+            canvas.translate(LEFT + (self.right_edge - LEFT) / 2, self.height * 0.475)
             canvas.rotate(50)
             canvas.setFont(BOLD, 92)
             canvas.drawCentredString(0, 0, doc.watermark)
@@ -237,18 +261,27 @@ class _Page:
         address = [line for line in doc.address.splitlines() if line.strip()]
         if doc.side_strip:
             canvas.setFillColor(STRIP_COLOR)
-            canvas.rect(STRIP_LEFT, 0, STRIP_RIGHT - STRIP_LEFT, PAGE_HEIGHT, stroke=0, fill=1)
-            width = STRIP_RIGHT - STRIP_LEFT - 4
+            canvas.rect(
+                self.strip_left,
+                0,
+                self.strip_right - self.strip_left,
+                self.height,
+                stroke=0,
+                fill=1,
+            )
+            width = self.strip_right - self.strip_left - 4
             lines = []
             for text in [*address, *doc.phones]:
                 lines += self._wrap(text, width, size=8)
             y = 36 + (len(lines) - 1) * 10
             for text in lines:
-                self._text((STRIP_LEFT + STRIP_RIGHT) / 2, y, text, size=8, align="center")
+                self._text(
+                    (self.strip_left + self.strip_right) / 2, y, text, size=8, align="center"
+                )
                 y -= 10
             if doc.email:
                 canvas.saveState()
-                canvas.translate(STRIP_RIGHT + 13, 36)
+                canvas.translate(self.strip_right + 13, 36)
                 canvas.rotate(90)
                 self._text(0, 0, doc.email, size=11)
                 canvas.restoreState()
@@ -268,9 +301,21 @@ class _Page:
     def _title(self) -> None:
         doc = self.doc
         centre = LEFT + (self.right_edge - LEFT) / 2
-        self._text(centre, 842 - 82, doc.title, size=26, bold=True, align="center", accent=True)
         # The logo's box reaches past the table, as on the original.
-        box_right, box_width, box_height = PAGE_WIDTH - LEFT, 108, 54
+        box_right, box_width, box_height = self.width - LEFT, 108, 54
+        if doc.logo is not None:
+            # On a narrow page a long title moves left to stay clear of the logo.
+            half = pdfmetrics.stringWidth(doc.title, BOLD, TITLE_SIZE) / 2
+            centre = min(centre, box_right - box_width - 10 - half)
+        self._text(
+            centre,
+            self.height - TITLE_LINE,
+            doc.title,
+            size=TITLE_SIZE,
+            bold=True,
+            align="center",
+            accent=True,
+        )
         if doc.logo is not None:
             image = ImageReader(str(doc.logo))
             width, height = image.getSize()
@@ -278,7 +323,7 @@ class _Page:
             self.canvas.drawImage(
                 image,
                 box_right - width * scale,
-                842 - 102 + (box_height - height * scale) / 2,
+                self.height - LOGO_BOTTOM + (box_height - height * scale) / 2,
                 width * scale,
                 height * scale,
                 mask="auto",
@@ -290,7 +335,7 @@ class _Page:
             ("right", self.edges[2] + 4, self.edges[2] + 84),
         ):
             size, line = self.blocks["size"], self.blocks["line"]
-            y = TOP - line + 3
+            y = self.top - line + 3
             for label, value in self.blocks[side]:
                 self._text(x, y, label, size=size, bold=True)
                 for text in value:

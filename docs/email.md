@@ -4,7 +4,7 @@
 
 | | Set up in | Used for |
 | --- | --- | --- |
-| Company mailbox | Settings, Email, for each company | Invoices, quotations and receipts to customers |
+| Company mailbox | Settings, Email, for each company | Cash memos, quotations and receipts to customers |
 | System mailbox | `SMTP_` lines in `.env` | Password links |
 
 ## Setting up a company mailbox
@@ -25,7 +25,7 @@ certificate.
 
 **Email to customer** opens with the customer's address and a message you can change.
 The PDF is attached. The email is saved first and sent by the worker within seconds,
-so a slow mail server does not hold you up. An invoice is marked as sent when the
+so a slow mail server does not hold you up. A cash memo is marked as sent when the
 mail server accepts its email.
 
 | Result | Meaning |

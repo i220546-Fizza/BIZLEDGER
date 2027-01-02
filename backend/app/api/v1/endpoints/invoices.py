@@ -4,7 +4,7 @@ from datetime import date
 from fastapi import APIRouter
 
 from app.api.deps import CanApproveInvoices, CanCreateInvoices, CanViewInvoices
-from app.api.pdf import PDFResponse, pdf_response
+from app.api.pdf import Paper, PDFResponse, pdf_response
 from app.db.session import SessionDep
 from app.documents import build
 from app.schemas.common import Page
@@ -206,16 +206,16 @@ def read_invoice_history(
 
 @router.get("/invoices/{invoice_id}/pdf", response_class=PDFResponse)
 def read_invoice_pdf(
-    invoice_id: uuid.UUID, session: SessionDep, allowed: CanViewInvoices
+    invoice_id: uuid.UUID, session: SessionDep, allowed: CanViewInvoices, paper: Paper = "A4"
 ) -> PDFResponse:
     invoice = invoices.get(session, allowed.company, invoice_id)
-    content = build.invoice_pdf(session, allowed.company, invoice)
-    return pdf_response(content, invoice.number or "draft-invoice")
+    content = build.invoice_pdf(session, allowed.company, invoice, paper)
+    return pdf_response(content, invoice.number or "draft-cash-memo")
 
 
 @router.get("/credit-notes/{credit_note_id}/pdf", response_class=PDFResponse)
 def read_credit_note_pdf(
-    credit_note_id: uuid.UUID, session: SessionDep, allowed: CanViewInvoices
+    credit_note_id: uuid.UUID, session: SessionDep, allowed: CanViewInvoices, paper: Paper = "A4"
 ) -> PDFResponse:
     note = credit_notes.get(session, allowed.company, credit_note_id)
-    return pdf_response(build.credit_note_pdf(session, allowed.company, note), note.number)
+    return pdf_response(build.credit_note_pdf(session, allowed.company, note, paper), note.number)

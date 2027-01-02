@@ -5,7 +5,7 @@ from decimal import Decimal
 
 from sqlalchemy.orm import Session
 
-from app.documents.layout import Column, Document, render
+from app.documents.layout import Column, Document, PaperSize, render
 from app.documents.words import amount_in_words
 from app.models import Company, CreditNote, Invoice, Payment, Quotation
 from app.services import documents, logos, payments
@@ -26,14 +26,16 @@ PLAIN_COLUMNS = [
 ]
 
 RECEIPT_COLUMNS = [
-    Column("Invoice", 0.4, "left"),
-    Column("Invoice Date", 0.2),
-    Column("Invoice Total", 0.2),
+    Column("Cash Memo", 0.4, "left"),
+    Column("Memo Date", 0.2),
+    Column("Memo Total", 0.2),
     Column("Paid Now", 0.2),
 ]
 
 
-def invoice_pdf(session: Session, company: Company, invoice: Invoice) -> bytes:
+def invoice_pdf(
+    session: Session, company: Company, invoice: Invoice, paper: PaperSize = "A4"
+) -> bytes:
     is_taxed = invoice.kind == "sales_tax"
     footnotes = _amount_notes(invoice)
     design = documents.design_of(session, invoice, company)
@@ -44,7 +46,10 @@ def invoice_pdf(session: Session, company: Company, invoice: Invoice) -> bytes:
     if invoice.notes:
         footnotes.append(invoice.notes)
 
-    left = [("Inv. No.", invoice.number or "Not issued yet"), ("Date :", _date(invoice.issue_date))]
+    left = [
+        ("Inv. No." if is_taxed else "Memo No.", invoice.number or "Not issued yet"),
+        ("Date :", _date(invoice.issue_date)),
+    ]
     if invoice.due_date:
         left.append(("Due Date :", _date(invoice.due_date)))
     if invoice.quotation:
@@ -53,7 +58,9 @@ def invoice_pdf(session: Session, company: Company, invoice: Invoice) -> bytes:
         session,
         company,
         invoice,
-        title="SALES TAX INVOICE" if is_taxed else "NON-TAX INVOICE",
+        paper,
+        # Buyers need a tax invoice to claim the tax, so that name stays on taxed ones.
+        title="SALES TAX INVOICE" if is_taxed else "NON-TAX CASH MEMO",
         left=left,
         rows=_rows(invoice),
         totals=_totals(invoice),
@@ -64,7 +71,9 @@ def invoice_pdf(session: Session, company: Company, invoice: Invoice) -> bytes:
     )
 
 
-def credit_note_pdf(session: Session, company: Company, note: CreditNote) -> bytes:
+def credit_note_pdf(
+    session: Session, company: Company, note: CreditNote, paper: PaperSize = "A4"
+) -> bytes:
     invoice = note.invoice
     is_taxed = invoice.kind == "sales_tax"
     rows = [
@@ -80,11 +89,12 @@ def credit_note_pdf(session: Session, company: Company, note: CreditNote) -> byt
         session,
         company,
         invoice,
+        paper,
         title="CREDIT NOTE",
         left=[
             ("Credit No.", note.number),
             ("Date :", _date(note.issue_date)),
-            ("For Invoice :", f"{invoice.number}, {_date(invoice.issue_date)}"),
+            ("Cash Memo :", f"{invoice.number}, {_date(invoice.issue_date)}"),
         ],
         rows=rows,
         totals=_amounts((note.net_total, note.tax_total, note.total), is_taxed),
@@ -94,7 +104,9 @@ def credit_note_pdf(session: Session, company: Company, note: CreditNote) -> byt
     )
 
 
-def quotation_pdf(session: Session, company: Company, quotation: Quotation) -> bytes:
+def quotation_pdf(
+    session: Session, company: Company, quotation: Quotation, paper: PaperSize = "A4"
+) -> bytes:
     footnotes = _amount_notes(quotation)
     if quotation.terms:
         footnotes.append(f"Terms and conditions:\n{quotation.terms}")
@@ -104,6 +116,7 @@ def quotation_pdf(session: Session, company: Company, quotation: Quotation) -> b
         session,
         company,
         quotation,
+        paper,
         title="QUOTATION",
         left=[
             ("Quotation No.", quotation.number or "Not issued yet"),
@@ -118,7 +131,7 @@ def quotation_pdf(session: Session, company: Company, quotation: Quotation) -> b
     )
 
 
-def receipt_pdf(payment: Payment) -> bytes:
+def receipt_pdf(payment: Payment, paper: PaperSize = "A4") -> bytes:
     """A receipt is always printed from the copies made when it was recorded."""
     rows = [
         [
@@ -148,6 +161,7 @@ def receipt_pdf(payment: Payment) -> bytes:
     return _draw(
         seller,
         design,
+        paper,
         title="PAYMENT RECEIPT",
         left=left,
         right=[("N.T.N. No.", seller["ntn"] or "")],
@@ -193,6 +207,7 @@ def _render(
     session: Session,
     company: Company,
     document: documents.Document,
+    paper: PaperSize,
     *,
     title: str,
     left: list[tuple[str, str]],
@@ -228,6 +243,7 @@ def _render(
     return _draw(
         seller,
         design,
+        paper,
         title=title,
         left=left,
         right=right,
@@ -240,7 +256,7 @@ def _render(
     )
 
 
-def _draw(seller: dict, design: dict, **content) -> bytes:
+def _draw(seller: dict, design: dict, paper: PaperSize, **content) -> bytes:
     """Add the company's own heading, colours and address."""
     return render(
         Document(
@@ -252,7 +268,8 @@ def _draw(seller: dict, design: dict, **content) -> bytes:
             phones=[part.strip() for part in (seller["phone"] or "").split(",") if part.strip()],
             email=seller["email"] or "",
             **content,
-        )
+        ),
+        paper,
     )
 
 

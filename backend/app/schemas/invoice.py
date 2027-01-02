@@ -39,7 +39,7 @@ class InvoiceWrite(DocumentAmounts):
     @model_validator(mode="after")
     def _due_after_issue(self) -> "InvoiceWrite":
         if self.due_date is not None and self.due_date < self.issue_date:
-            raise ValueError("The due date cannot be before the invoice date.")
+            raise ValueError("The due date cannot be before the cash memo date.")
         return self
 
 

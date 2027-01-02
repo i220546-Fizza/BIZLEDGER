@@ -35,7 +35,7 @@ export function CompanyPage() {
         title={company.name}
         description={
           can(company, 'company.edit')
-            ? 'These details will appear on invoices and quotations.'
+            ? 'These details will appear on cash memos and quotations.'
             : 'Only a company admin can change these details.'
         }
         action={user.is_super_admin && <CompanyStatus company={company} />}

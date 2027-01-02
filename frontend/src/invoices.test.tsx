@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { addDays } from '@/lib/dates'
 import { formatQuantity } from '@/lib/money'
 import { apiError, EMPTY_DASHBOARD, EVERFINE, renderApp } from '@/test/render-app'
@@ -85,7 +85,7 @@ it('formats quantities and adds days across a month end', () => {
   expect(addDays('2026-12-15', 30)).toBe('2027-01-14')
 })
 
-describe('writing an invoice', () => {
+describe('writing a cash memo', () => {
   it('sends typed numbers as text and shows totals from the server', async () => {
     const user = userEvent.setup()
     const { calls } = renderApp('/invoices/new', {
@@ -134,7 +134,7 @@ describe('writing an invoice', () => {
     expect(await screen.findByText('8.00')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Save draft' }))
-    expect(await screen.findByRole('heading', { name: 'Draft invoice' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Draft cash memo' })).toBeInTheDocument()
     const sent = calls.find(({ route }) => route === `POST ${base}/invoices`)?.body
     expect(sent).toMatchObject({
       customer_id: CUSTOMER_ID,
@@ -143,23 +143,23 @@ describe('writing an invoice', () => {
     })
   })
 
-  it('hides tax on a non-tax invoice and keeps the version it started from', async () => {
+  it('hides tax on a non-tax cash memo and keeps the version it started from', async () => {
     const user = userEvent.setup()
     const { calls } = renderApp(`/invoices/${ID}/edit`, {
       [`GET ${base}/settings/documents`]: ok(SETTINGS),
       [`POST ${base}/invoices/calculate`]: apiError(409, 'No tax rate is set.'),
-      [`PUT ${one}`]: apiError(409, 'Someone changed this invoice.'),
+      [`PUT ${one}`]: apiError(409, 'Someone changed this cash memo.'),
       ...shown(DRAFT),
     })
 
     expect(await screen.findByLabelText('Quantity')).toHaveValue('10')
     expect(await screen.findByText('No tax rate is set.')).toBeInTheDocument()
-    await user.selectOptions(screen.getByLabelText('Invoice type'), 'non_tax')
+    await user.selectOptions(screen.getByLabelText('Cash memo type'), 'non_tax')
     expect(screen.queryByLabelText('Sales tax')).not.toBeInTheDocument()
     expect(screen.queryByLabelText(/already include sales tax/)).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Save draft' }))
-    expect(await screen.findByText('Someone changed this invoice.')).toBeInTheDocument()
+    expect(await screen.findByText('Someone changed this cash memo.')).toBeInTheDocument()
     expect(calls.find(({ route }) => route === `PUT ${one}`)?.body).toMatchObject({
       version: 3,
       kind: 'non_tax',
@@ -167,7 +167,7 @@ describe('writing an invoice', () => {
   })
 })
 
-describe('an invoice', () => {
+describe('a cash memo', () => {
   it('is approved after a confirmation', async () => {
     const user = userEvent.setup()
     let current: object = DRAFT
@@ -181,14 +181,14 @@ describe('an invoice', () => {
     })
 
     await user.click(await screen.findByRole('button', { name: 'Approve' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Approve this invoice?' })
+    const dialog = await screen.findByRole('dialog', { name: 'Approve this cash memo?' })
     expect(calls.some(({ route }) => route.endsWith('/approve'))).toBe(false)
     await user.click(within(dialog).getByRole('button', { name: 'Approve' }))
 
     expect(await screen.findByRole('heading', { name: 'ST-7' })).toBeInTheDocument()
     expect(calls.find(({ route }) => route.endsWith('/approve'))?.body).toEqual({ version: 3 })
     expect(screen.queryByRole('link', { name: 'Edit' })).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Correct this invoice' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Correct this cash memo' })).toBeInTheDocument()
   })
 
   it('cannot be approved while details are missing', async () => {
@@ -205,7 +205,7 @@ describe('an invoice', () => {
       ...shown(APPROVED),
     })
     expect(await screen.findByRole('button', { name: 'Duplicate' })).toBeInTheDocument()
-    for (const name of ['Approve', 'Correct this invoice', 'Issue credit note', 'Cancel invoice']) {
+    for (const name of ['Approve', 'Correct this cash memo', 'Issue credit note', 'Cancel cash memo']) {
       expect(screen.queryByRole('button', { name })).not.toBeInTheDocument()
     }
   })
@@ -233,7 +233,7 @@ describe('an invoice', () => {
   })
 })
 
-it('filters the invoice list', async () => {
+it('filters the cash memo list', async () => {
   const user = userEvent.setup()
   renderApp('/invoices', {
     [`GET ${base}/invoices?page=1`]: ok({ items: [APPROVED], total: 1 }),
@@ -241,7 +241,7 @@ it('filters the invoice list', async () => {
   })
   expect(await screen.findByRole('link', { name: 'ST-7' })).toBeInTheDocument()
   await user.selectOptions(screen.getByLabelText('Status'), 'overdue')
-  expect(await screen.findByText('No invoices match')).toBeInTheDocument()
+  expect(await screen.findByText('No cash memos match')).toBeInTheDocument()
 })
 
 describe('settings', () => {
@@ -304,4 +304,34 @@ it('shows dashboard figures exactly as the server sends them', async () => {
   })
   expect(await screen.findByText('123,456,789,012.34')).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'February 2026: 1,250.50' })).toBeInTheDocument()
+})
+
+it('opens, prints and downloads on the chosen paper, and remembers the choice', async () => {
+  const user = userEvent.setup()
+  URL.createObjectURL = vi.fn(() => 'blob:test')
+  const saved: string[] = []
+  vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+    this: HTMLAnchorElement,
+  ) {
+    saved.push(this.download)
+  })
+  const pdf = (paper: string) => `GET ${one}/pdf?paper=${paper}`
+  const { calls, unmount } = renderApp(`/invoices/${ID}`, {
+    ...shown(APPROVED),
+    [pdf('A4')]: ok('pdf'),
+    [pdf('A5')]: ok('pdf'),
+  })
+  const asked = () => calls.map(({ route }) => route).filter((route) => route.includes('/pdf'))
+
+  await user.click(await screen.findByRole('button', { name: 'Download' }))
+  await waitFor(() => expect(saved).toEqual(['ST-7.pdf']))
+  await user.selectOptions(screen.getByLabelText('Paper size'), 'A5')
+  await user.click(screen.getByRole('button', { name: 'Download' }))
+  await waitFor(() => expect(saved).toEqual(['ST-7.pdf', 'ST-7-A5.pdf']))
+  await user.click(screen.getByRole('button', { name: 'Print' }))
+  await waitFor(() => expect(asked()).toEqual([pdf('A4'), pdf('A5'), pdf('A5')]))
+
+  unmount()
+  renderApp(`/invoices/${ID}`, shown(APPROVED))
+  expect(await screen.findByLabelText('Paper size')).toHaveValue('A5')
 })

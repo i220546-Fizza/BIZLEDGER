@@ -160,14 +160,14 @@ describe('recording a payment', () => {
 })
 
 describe('a payment', () => {
-  it('can move to another invoice', async () => {
+  it('can move to another cash memo', async () => {
     const user = userEvent.setup()
     const { calls } = renderApp(`/payments/${ID}`, {
       ...shown,
       [OPEN]: ok([invoice(SECOND, 'ST-2', '600.00')]),
       [`PUT ${one}/allocations`]: ok({ ...PAYMENT, version: 3 }),
     })
-    await user.click(await screen.findByRole('button', { name: 'Change invoices' }))
+    await user.click(await screen.findByRole('button', { name: 'Change cash memos' }))
     const first = await screen.findByLabelText('Amount for ST-1')
     expect(first).toHaveValue('1100.00')
     await user.clear(first)
@@ -206,7 +206,7 @@ describe('a payment', () => {
       'GET /companies': ok([{ ...EVERFINE, permissions: ['payments.view'] }]),
     })
     expect(await screen.findByRole('heading', { name: 'RC-4' })).toBeInTheDocument()
-    for (const name of ['Change invoices', 'Void payment', 'Email to customer']) {
+    for (const name of ['Change cash memos', 'Void payment', 'Email to customer']) {
       expect(screen.queryByRole('button', { name })).not.toBeInTheDocument()
     }
   })
