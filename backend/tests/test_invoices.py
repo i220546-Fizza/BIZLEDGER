@@ -75,7 +75,8 @@ def test_non_tax_invoice_never_has_tax(office):
     assert invoice["prices_include_tax"] is False
     assert invoice["items"][0]["tax_category"] is None
     printed = office.pdf_text(f"invoices/{invoice['id']}")
-    assert "NON-TAX CASH MEMO" in printed and "Memo No." in printed
+    assert "CASH MEMO" in printed and "Memo No." in printed and "INVOICE" not in printed
+    assert "NTN / CNIC" not in printed and "PO No." not in printed
     assert "Sales Tax" not in printed and "SALES TAX" not in printed
 
 
@@ -575,6 +576,31 @@ def _read(office, path) -> PdfReader:
     return PdfReader(io.BytesIO(office.request("GET", path).content))
 
 
+def test_sales_tax_invoice_prints_what_the_law_asks_for(office):
+    """Names, addresses and registrations of both, and the tax on every line."""
+    buyer = {"ntn": "BUYER-NTN", "strn": "BUYER-STRN"}
+    office.request("PATCH", f"customers/{office.customer['id']}", buyer)
+    exempt = LINE | {"description": "Books", "tax_category": "exempt"}
+    invoice = office.approved(items=[LINE, exempt])
+
+    printed = office.pdf_text(f"invoices/{invoice['id']}")
+
+    for expected in ("SELLER-NTN", "SELLER-STRN", "1 Test Road", "Buyer Ltd", "9 Old Street"):
+        assert expected in printed, expected
+    for expected in ("BUYER-NTN", "BUYER-STRN", "10%", "Exempt", "1,000.00", "100.00", "1,100.00"):
+        assert expected in printed, expected
+
+
+def test_missing_buyer_details_are_pointed_out_on_a_sales_tax_invoice_only(office):
+    [reminder] = office.draft()["reminders"]
+    assert "no NTN, STRN or CNIC" in reminder
+    assert office.draft(kind="non_tax")["reminders"] == []
+    assert office.approved()["reminders"] == []
+
+    office.request("PATCH", f"customers/{office.customer['id']}", {"ntn": "35202-1234567-1"})
+    assert office.draft()["reminders"] == []
+
+
 def test_every_document_prints_on_a4_and_a5(office):
     invoice = office.approved(due_date=str(office.today), payment_terms="30 days")
     line = {"invoice_item_id": invoice["items"][0]["id"], "quantity": "1"}
@@ -628,7 +654,6 @@ def test_long_document_continues_on_a5(office):
 def test_company_design_is_used_and_checked(office):
     settings = {
         "accent_color": "#4b5320",
-        "show_side_strip": False,
         "show_amount_in_words": True,
         "invoice_note": "Our note",
         "prices_include_tax": True,

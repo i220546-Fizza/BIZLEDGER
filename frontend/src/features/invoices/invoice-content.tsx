@@ -8,7 +8,7 @@ export function InvoiceContent({ invoice }: { invoice: Invoice }) {
     <DocumentView
       content={invoice}
       facts={[
-        ['Cash memo date', formatDay(invoice.issue_date)],
+        [invoice.kind === 'sales_tax' ? 'Invoice date' : 'Memo date', formatDay(invoice.issue_date)],
         ['Due date', invoice.due_date && formatDay(invoice.due_date)],
         ['PO number', invoice.po_number],
         ['Payment terms', invoice.payment_terms],

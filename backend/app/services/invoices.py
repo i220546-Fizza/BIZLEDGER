@@ -113,7 +113,7 @@ def get(
         query = query.with_for_update().execution_options(populate_existing=True)
     invoice = session.scalar(query)
     if invoice is None:
-        raise AppError(404, "not_found", "Cash memo not found in this company.")
+        raise AppError(404, "not_found", "Invoice or cash memo not found in this company.")
     return invoice
 
 
@@ -182,6 +182,7 @@ def read(session: Session, company: Company, invoice: Invoice) -> InvoiceRead:
         cancel_reason=invoice.cancel_reason,
         created_at=invoice.created_at,
         blockers=[] if invoice.finalized_at else _blockers(company, invoice),
+        reminders=[] if invoice.finalized_at else _reminders(invoice),
     )
 
 
@@ -326,7 +327,9 @@ def mark_sent(
     allowed = (*OPEN, "paid")
     invoice = open_for(session, company, invoice_id, version, allowed, "marked as sent")
     if invoice.sent_at is not None:
-        raise AppError(409, "wrong_status", "This cash memo is already marked as sent.")
+        raise AppError(
+            409, "wrong_status", f"This {documents.name_of(invoice)} is already marked as sent."
+        )
     note_sent(session, company, invoice, actor, ip)
     session.commit()
     session.refresh(invoice)
@@ -357,7 +360,7 @@ def cancel(
         raise AppError(
             409,
             "has_transactions",
-            "This cash memo has a payment or credit note. Use a credit note.",
+            f"This {documents.name_of(invoice)} has a payment or credit note. Use a credit note.",
         )
     _release_quotation(session, invoice)
     invoice.cancelled_at = datetime.now(UTC)
@@ -384,13 +387,16 @@ def new_from_quotation(
     """A draft with the quoted content, dated today. Does not commit."""
     today = get_settings().today()
     settings = doc_settings.read(session, company)
-    due_date = today + timedelta(days=settings.due_days) if settings.due_days is not None else None
+    # A cash memo is paid on the spot, so the usual credit terms are for invoices.
+    is_credit = quotation.kind == "sales_tax"
+    due_days = settings.due_days if is_credit else None
+    due_date = today + timedelta(days=due_days) if due_days is not None else None
     data = InvoiceWrite(
         **documents.content_of(quotation),
         issue_date=today,
         due_date=due_date,
         po_number=quotation.po_number,
-        payment_terms=settings.payment_terms,
+        payment_terms=settings.payment_terms if is_credit else None,
     )
     draft = _new_draft(session, company, data, actor, quotation)
     draft.quotation_id = quotation.id
@@ -445,12 +451,38 @@ def _blockers(company: Company, invoice: Invoice) -> list[str]:
     """Details that cannot be added once the invoice is approved."""
     missing = [
         label
-        for label, value in (("NTN", company.ntn), ("STRN", company.strn))
+        for label, value in (
+            ("address", company.address),
+            ("NTN", company.ntn),
+            ("STRN", company.strn),
+        )
         if invoice.kind == "sales_tax" and not value
     ]
     if not missing:
         return []
-    return [f"Add the company's {' and '.join(missing)} under Companies before approving."]
+    return [f"Add the company's {_listed(missing)} under Companies before approving."]
+
+
+def _reminders(invoice: Invoice) -> list[str]:
+    """What a sales tax invoice should say about the buyer, if only the user can know it."""
+    if invoice.kind != "sales_tax":
+        return []
+    buyer = documents.buyer_of(invoice)
+    missing = []
+    if not buyer["address"]:
+        missing.append("address")
+    if not (buyer["ntn"] or buyer["strn"]):
+        missing.append("NTN, STRN or CNIC")
+    if not missing:
+        return []
+    return [
+        f"The customer has no {_listed(missing)}. A sales tax invoice should show them, "
+        "and a registered buyer needs them to claim the tax."
+    ]
+
+
+def _listed(words: list[str]) -> str:
+    return " and ".join(filter(None, [", ".join(words[:-1]), words[-1]]))
 
 
 def open_for(
@@ -463,7 +495,7 @@ def open_for(
 ) -> Invoice:
     """Lock the invoice and check it is still what the user was looking at."""
     invoice = get(session, company, invoice_id, lock=True)
-    documents.check_open(invoice, version, statuses, action, "cash memo")
+    documents.check_open(invoice, version, statuses, action, documents.name_of(invoice))
     return invoice
 
 

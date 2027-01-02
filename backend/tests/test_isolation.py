@@ -115,7 +115,6 @@ def body_for(method: str, path: str) -> dict:
         ("post", f"{invoice}/credit-notes"): credit,
         ("put", f"{company}/settings/documents"): {
             "accent_color": "#000000",
-            "show_side_strip": True,
             "show_amount_in_words": False,
             "invoice_note": None,
             "prices_include_tax": False,

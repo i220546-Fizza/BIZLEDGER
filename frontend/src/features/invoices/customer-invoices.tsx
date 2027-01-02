@@ -17,12 +17,12 @@ export function CustomerInvoices({
   const [page, setPage] = useState(1)
   const { data, error, isPending } = useInvoices(companyId, { customer_id: customerId, page })
   return (
-    <PageSection title="Cash memos">
+    <PageSection title="Invoices and cash memos">
       {error && <Notice tone="problem">{errorMessage(error)}</Notice>}
-      {isPending && <Skeleton className="h-36" role="status" aria-label="Loading cash memos" />}
+      {isPending && <Skeleton className="h-36" role="status" aria-label="Loading invoices and cash memos" />}
       {data && (
         <>
-          <InvoiceTable invoices={data.items} empty="No cash memos yet" showCustomer={false} />
+          <InvoiceTable invoices={data.items} empty="No invoices or cash memos yet" ofCustomer />
           <Pagination page={page} total={data.total} onChange={setPage} />
         </>
       )}

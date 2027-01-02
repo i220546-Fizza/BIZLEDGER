@@ -64,6 +64,6 @@ copies and your `.env` are usable.
 On Linux: a restore after losing logos and changing the database, and a restore onto
 an empty installation with another database password. The data was the same line by
 line, sign-in worked, the mailbox password could be read, and the database still
-refused changes to approved cash memos, payments and the activity log. Also damaged,
+refused changes to approved invoices, payments and the activity log. Also damaged,
 cut off and missing files, a restore while BizLedger runs, a database that is down
 during a backup, and deleting old files. Not tested on Windows.

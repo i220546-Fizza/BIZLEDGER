@@ -1,4 +1,5 @@
 import {
+  BanknoteIcon,
   BarChart3Icon,
   Building2Icon,
   FileTextIcon,
@@ -25,7 +26,8 @@ export const navigation: { heading?: string; items: NavigationItem[] }[] = [
   {
     heading: 'Sales',
     items: [
-      { label: 'Cash memos', path: '/invoices', icon: ReceiptTextIcon },
+      { label: 'Sales tax invoices', path: '/invoices', icon: ReceiptTextIcon },
+      { label: 'Cash memos', path: '/cash-memos', icon: BanknoteIcon },
       { label: 'Quotations', path: '/quotations', icon: FileTextIcon },
       { label: 'Payments', path: '/payments', icon: WalletIcon },
       { label: 'Emails', path: '/emails', icon: MailIcon },

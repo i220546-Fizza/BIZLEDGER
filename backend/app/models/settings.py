@@ -17,8 +17,6 @@ class CompanySettings(TimestampMixin, Base):
 
     company_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("companies.id"), primary_key=True)
     accent_color: Mapped[str] = mapped_column(String(7), default="#404040")
-    # The pale band down the right edge that holds the address.
-    show_side_strip: Mapped[bool] = mapped_column(default=True)
     show_amount_in_words: Mapped[bool] = mapped_column(default=False)
     invoice_note: Mapped[str | None] = mapped_column(Text)
     prices_include_tax: Mapped[bool] = mapped_column(default=False)

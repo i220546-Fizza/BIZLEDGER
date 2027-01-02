@@ -11,7 +11,7 @@ from app.core.config import get_settings
 from app.core.errors import AppError
 from app.models import Company, CreditNote, CreditNoteItem, Invoice, InvoiceItem, User
 from app.schemas.invoice import CreditItemWrite
-from app.services import doc_settings, invoices
+from app.services import doc_settings, documents, invoices
 from app.services.amounts import ZERO, money
 
 
@@ -82,7 +82,7 @@ def _issue(
 ) -> None:
     lines = {item.id: item for item in invoice.items}
     if not quantities.keys() <= lines.keys():
-        raise AppError(404, "not_found", "That line is not on this cash memo.")
+        raise AppError(404, "not_found", f"That line is not on this {documents.name_of(invoice)}.")
     credited = invoices.credited_quantities(session, invoice)
     note = CreditNote(
         id=uuid.uuid4(),
@@ -107,9 +107,7 @@ def _issue(
     if note.total <= 0:
         raise AppError(409, "nothing_to_credit", "There is no amount left to credit.")
     if note.total > invoice.balance:
-        raise AppError(
-            409, "over_credit", "This credits more than the customer still owes on the cash memo."
-        )
+        raise AppError(409, "over_credit", "This credits more than the customer still owes.")
     note.number = doc_settings.take_number(session, company.id, "credit_note")
     session.add(note)
     invoice.amount_credited += note.total

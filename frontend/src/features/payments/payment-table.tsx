@@ -28,7 +28,7 @@ export function PaymentTable({
             <TableHead>Date</TableHead>
             <TableHead>Method</TableHead>
             <TableHead className="text-right">Amount</TableHead>
-            <TableHead className="text-right">{invoiceId ? 'For this cash memo' : 'On account'}</TableHead>
+            <TableHead className="text-right">{invoiceId ? 'For this sale' : 'On account'}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>

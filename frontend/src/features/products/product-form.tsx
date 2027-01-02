@@ -105,7 +105,7 @@ export function ProductForm({
         <Field label="SKU" hint="Your own product code, if any." error={errors.sku?.message}>
           <Input {...register('sku')} />
         </Field>
-        <Field label="Tax category" hint="Rates are set up with cash memos.">
+        <Field label="Tax category" hint="Used on sales tax invoices. Rates are in Settings.">
           <NativeSelect {...register('tax_category')}>
             <Options labels={TAX_CATEGORIES} />
           </NativeSelect>

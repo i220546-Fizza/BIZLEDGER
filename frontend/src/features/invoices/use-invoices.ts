@@ -3,6 +3,7 @@ import { z } from 'zod'
 import {
   documentFields,
   kindSchema,
+  type DocumentKind,
   linkSchema,
   lineSchema,
   useRefreshDocuments,
@@ -10,7 +11,26 @@ import {
 import { listQuery } from '@/features/records/use-list-params'
 import { api, apiVoid } from '@/lib/api'
 
-export const KINDS = { sales_tax: 'Sales tax cash memo', non_tax: 'Non-tax cash memo' } as const
+/**
+ * The two documents a sale can have. Both are invoices to the API, which tells them
+ * apart by kind, but people write, list and number them separately.
+ */
+export const DOCUMENTS = {
+  sales_tax: {
+    path: '/invoices',
+    name: 'Sales tax invoice',
+    plural: 'Sales tax invoices',
+    about: 'For sales with sales tax. Shows the tax and both tax registrations.',
+  },
+  non_tax: {
+    path: '/cash-memos',
+    name: 'Cash memo',
+    plural: 'Cash memos',
+    about: 'For simple sales without sales tax, usually paid on the spot.',
+  },
+} as const
+/** The name inside a sentence. */
+export const nameOf = (kind: DocumentKind) => DOCUMENTS[kind].name.toLowerCase()
 export const STATUSES = {
   draft: 'Draft',
   pending_approval: 'Pending approval',
@@ -58,6 +78,7 @@ const invoiceSchema = invoiceSummarySchema.extend({
   corrected_by: z.array(linkSchema),
   cancel_reason: z.string().nullable(),
   blockers: z.array(z.string()),
+  reminders: z.array(z.string()),
 })
 const pageSchema = z.object({ items: z.array(invoiceSummarySchema), total: z.number() })
 

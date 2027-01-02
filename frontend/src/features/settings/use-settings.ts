@@ -4,7 +4,6 @@ import { api, apiVoid } from '@/lib/api'
 
 const documentSettingsSchema = z.object({
   accent_color: z.string(),
-  show_side_strip: z.boolean(),
   show_amount_in_words: z.boolean(),
   invoice_note: z.string().nullable(),
   prices_include_tax: z.boolean(),

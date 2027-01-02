@@ -168,7 +168,9 @@ def convert_quotation(
 ) -> InvoiceRead:
     """Turn an accepted quotation into an invoice draft, once. Returns the invoice."""
     if Perm.INVOICES_CREATE not in allowed.permissions:
-        raise AppError(403, "forbidden", "Your role does not allow creating cash memos.")
+        raise AppError(
+            403, "forbidden", "Your role does not allow creating invoices and cash memos."
+        )
     caller = allowed.caller
     invoice = quotations.convert(
         session, allowed.company, quotation_id, data.version, caller.user, caller.ip

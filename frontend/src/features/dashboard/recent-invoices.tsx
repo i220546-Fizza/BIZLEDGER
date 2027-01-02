@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { useCompanySelection } from '@/features/companies/company-context'
 import { StatusBadge } from '@/features/invoices/status-badge'
+import { DOCUMENTS } from '@/features/invoices/use-invoices'
 import { formatMoney } from '@/lib/money'
 import { EmptyState, Panel } from './panel'
 import type { Dashboard } from './use-dashboard'
@@ -11,14 +12,14 @@ const linkClass = 'font-medium text-primary underline-offset-2 hover:underline'
 export function RecentInvoices({ invoices }: { invoices: Dashboard['recent_invoices'] }) {
   const { selected, select } = useCompanySelection()
   return (
-    <Panel title="Recent cash memos">
+    <Panel title="Recent invoices and cash memos">
       {invoices.length === 0 ? (
-        <EmptyState>No cash memos yet</EmptyState>
+        <EmptyState>No invoices or cash memos yet</EmptyState>
       ) : (
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Cash memo</TableHead>
+              <TableHead>Number</TableHead>
               <TableHead>Customer</TableHead>
               <TableHead>Status</TableHead>
               <TableHead className="text-right">Total</TableHead>
@@ -30,12 +31,15 @@ export function RecentInvoices({ invoices }: { invoices: Dashboard['recent_invoi
                 <TableCell className="whitespace-nowrap">
                   {/* Opening a record also selects the company it belongs to. */}
                   <Link
-                    to={`/invoices/${invoice.id}`}
+                    to={`${DOCUMENTS[invoice.kind].path}/${invoice.id}`}
                     onClick={() => select(invoice.company_id)}
                     className={linkClass}
                   >
                     {invoice.number ?? 'No number yet'}
                   </Link>
+                  <span className="block text-xs text-muted-foreground">
+                    {DOCUMENTS[invoice.kind].name}
+                  </span>
                   {!selected && (
                     <span className="block text-xs text-muted-foreground">
                       {invoice.company_name}

@@ -18,7 +18,6 @@ const days = z
   })
 const schema = z.object({
   accent_color: z.string(),
-  show_side_strip: z.boolean(),
   show_amount_in_words: z.boolean(),
   invoice_note: upTo(500).refine((value) => value.split('\n').length <= 12, {
     message: 'Use at most 12 lines.',
@@ -68,14 +67,14 @@ export function DocumentDesign({
       { onSuccess: (saved) => reset(valuesOf(saved)) },
     ),
   )
-  const checkbox = (name: 'show_side_strip' | 'show_amount_in_words' | 'prices_include_tax') => (
+  const checkbox = (name: 'show_amount_in_words' | 'prices_include_tax') => (
     <input type="checkbox" className="size-4 accent-primary" {...register(name)} />
   )
 
   return (
     <SettingsSection
       title="Document design and defaults"
-      description="The logo, address and tax numbers come from the company's details. Approved cash memos and issued quotations keep the design they were made with."
+      description="The logo, address and tax numbers come from the company's details. Approved invoices, cash memos and issued quotations keep the design they were made with."
     >
       {save.error && <Notice tone="problem">{errorMessage(save.error)}</Notice>}
       {save.isSuccess && !isDirty && <Notice tone="success">Settings saved.</Notice>}
@@ -86,10 +85,6 @@ export function DocumentDesign({
           </Field>
           <div className="space-y-2 text-sm">
             <label className="flex items-center gap-2">
-              {checkbox('show_side_strip')}
-              Address in a pale strip on the right
-            </label>
-            <label className="flex items-center gap-2">
               {checkbox('show_amount_in_words')}
               Print the total in words
             </label>
@@ -99,19 +94,19 @@ export function DocumentDesign({
             </label>
           </div>
           <Field
-            label="Note on every cash memo"
+            label="Note on every invoice and cash memo"
             hint="For example, a line about income tax deduction."
             error={errors.invoice_note?.message}
             className="sm:col-span-2"
           >
             <Textarea {...register('invoice_note')} />
           </Field>
-          <Field label="Usual payment terms" error={errors.payment_terms?.message}>
+          <Field label="Usual payment terms on sales tax invoices" error={errors.payment_terms?.message}>
             <Input {...register('payment_terms')} />
           </Field>
           <Field
             label="Usual days to pay"
-            hint="Suggests the due date. Leave blank for none."
+            hint="Suggests the due date of a sales tax invoice. Leave blank for none."
             error={errors.due_days?.message}
           >
             <Input inputMode="numeric" {...register('due_days')} />

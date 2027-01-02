@@ -111,7 +111,7 @@ Remove that line before the first start if you may go back to plain HTTP.
 Tested in a Linux container with a certificate from Caddy's own local authority:
 the redirect to HTTPS, TLS 1.2 and 1.3 only, secure cookies, the browser
 protections, request limits, that a visitor cannot fake their address, every page
-in Chrome, and creating a cash memo, its PDF and a payment.
+in Chrome, and creating an invoice, its PDF and a payment.
 
 Not tested, because it needs a real server and domain: getting a public
 certificate from Let's Encrypt and renewing it.

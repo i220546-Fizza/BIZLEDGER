@@ -58,11 +58,11 @@ const DRAFT = {
   corrected_by: [],
   cancel_reason: null,
   blockers: [],
+  reminders: [],
 }
 const APPROVED = { ...DRAFT, status: 'approved', number: 'ST-7', is_final: true, version: 4 }
 const SETTINGS = {
   accent_color: '#404040',
-  show_side_strip: true,
   show_amount_in_words: false,
   invoice_note: null,
   prices_include_tax: false,
@@ -85,7 +85,7 @@ it('formats quantities and adds days across a month end', () => {
   expect(addDays('2026-12-15', 30)).toBe('2027-01-14')
 })
 
-describe('writing a cash memo', () => {
+describe('writing a sales tax invoice or cash memo', () => {
   it('sends typed numbers as text and shows totals from the server', async () => {
     const user = userEvent.setup()
     const { calls } = renderApp('/invoices/new', {
@@ -134,7 +134,7 @@ describe('writing a cash memo', () => {
     expect(await screen.findByText('8.00')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Save draft' }))
-    expect(await screen.findByRole('heading', { name: 'Draft cash memo' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Draft sales tax invoice' })).toBeInTheDocument()
     const sent = calls.find(({ route }) => route === `POST ${base}/invoices`)?.body
     expect(sent).toMatchObject({
       customer_id: CUSTOMER_ID,
@@ -143,18 +143,22 @@ describe('writing a cash memo', () => {
     })
   })
 
-  it('hides tax on a non-tax cash memo and keeps the version it started from', async () => {
+  it('shows no tax on a cash memo and keeps the version it started from', async () => {
     const user = userEvent.setup()
+    const memo = { ...DRAFT, kind: 'non_tax' }
+    // An address that does not know the kind leads to the right form.
     const { calls } = renderApp(`/invoices/${ID}/edit`, {
       [`GET ${base}/settings/documents`]: ok(SETTINGS),
-      [`POST ${base}/invoices/calculate`]: apiError(409, 'No tax rate is set.'),
+      [`POST ${base}/invoices/calculate`]: apiError(409, 'Not now.'),
       [`PUT ${one}`]: apiError(409, 'Someone changed this cash memo.'),
-      ...shown(DRAFT),
+      ...shown(memo),
     })
 
-    expect(await screen.findByLabelText('Quantity')).toHaveValue('10')
-    expect(await screen.findByText('No tax rate is set.')).toBeInTheDocument()
-    await user.selectOptions(screen.getByLabelText('Cash memo type'), 'non_tax')
+    expect(await screen.findByRole('link', { name: 'Back to the cash memo' })).toHaveAttribute(
+      'href',
+      `/cash-memos/${ID}`,
+    )
+    expect(screen.getByLabelText('Quantity')).toHaveValue('10')
     expect(screen.queryByLabelText('Sales tax')).not.toBeInTheDocument()
     expect(screen.queryByLabelText(/already include sales tax/)).not.toBeInTheDocument()
 
@@ -165,9 +169,17 @@ describe('writing a cash memo', () => {
       kind: 'non_tax',
     })
   })
+
+  it('starts a cash memo without the credit terms of an invoice', async () => {
+    renderApp('/cash-memos/new', { [`GET ${base}/settings/documents`]: ok(SETTINGS) })
+    expect(await screen.findByLabelText('Memo date')).not.toHaveValue('')
+    expect(screen.getByRole('heading', { name: 'New cash memo' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Due date (optional)')).toHaveValue('')
+    expect(screen.getByLabelText('Payment terms (optional)')).toHaveValue('')
+  })
 })
 
-describe('a cash memo', () => {
+describe('a sales tax invoice', () => {
   it('is approved after a confirmation', async () => {
     const user = userEvent.setup()
     let current: object = DRAFT
@@ -181,14 +193,14 @@ describe('a cash memo', () => {
     })
 
     await user.click(await screen.findByRole('button', { name: 'Approve' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Approve this cash memo?' })
+    const dialog = await screen.findByRole('dialog', { name: 'Approve this sales tax invoice?' })
     expect(calls.some(({ route }) => route.endsWith('/approve'))).toBe(false)
     await user.click(within(dialog).getByRole('button', { name: 'Approve' }))
 
     expect(await screen.findByRole('heading', { name: 'ST-7' })).toBeInTheDocument()
     expect(calls.find(({ route }) => route.endsWith('/approve'))?.body).toEqual({ version: 3 })
     expect(screen.queryByRole('link', { name: 'Edit' })).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Correct this cash memo' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Correct this sales tax invoice' })).toBeInTheDocument()
   })
 
   it('cannot be approved while details are missing', async () => {
@@ -205,7 +217,7 @@ describe('a cash memo', () => {
       ...shown(APPROVED),
     })
     expect(await screen.findByRole('button', { name: 'Duplicate' })).toBeInTheDocument()
-    for (const name of ['Approve', 'Correct this cash memo', 'Issue credit note', 'Cancel cash memo']) {
+    for (const name of ['Approve', 'Correct this sales tax invoice', 'Issue credit note', 'Cancel sales tax invoice']) {
       expect(screen.queryByRole('button', { name })).not.toBeInTheDocument()
     }
   })
@@ -233,15 +245,25 @@ describe('a cash memo', () => {
   })
 })
 
-it('filters the cash memo list', async () => {
+it('lists sales tax invoices and cash memos separately', async () => {
   const user = userEvent.setup()
+  const memo = { ...APPROVED, kind: 'non_tax', number: 'NT-3' }
   renderApp('/invoices', {
-    [`GET ${base}/invoices?page=1`]: ok({ items: [APPROVED], total: 1 }),
-    [`GET ${base}/invoices?status=overdue&page=1`]: ok({ items: [], total: 0 }),
+    [`GET ${base}/invoices?kind=sales_tax&page=1`]: ok({ items: [APPROVED], total: 1 }),
+    [`GET ${base}/invoices?status=overdue&kind=sales_tax&page=1`]: ok({ items: [], total: 0 }),
+    [`GET ${base}/invoices?kind=non_tax&page=1`]: ok({ items: [memo], total: 1 }),
   })
   expect(await screen.findByRole('link', { name: 'ST-7' })).toBeInTheDocument()
   await user.selectOptions(screen.getByLabelText('Status'), 'overdue')
-  expect(await screen.findByText('No cash memos match')).toBeInTheDocument()
+  expect(await screen.findByText('No sales tax invoices match')).toBeInTheDocument()
+
+  await user.click(screen.getByRole('link', { name: 'Cash memos' }))
+  expect(await screen.findByRole('link', { name: 'NT-3' })).toHaveAttribute(
+    'href',
+    `/cash-memos/${ID}`,
+  )
+  expect(screen.queryByRole('link', { name: 'ST-7' })).not.toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'New cash memo' })).toBeInTheDocument()
 })
 
 describe('settings', () => {

@@ -101,7 +101,7 @@ export function QuotationForm({
             </Field>
             <Field
               label="Notes (optional)"
-              hint="Printed on the quotation, and copied to the cash memo when it is converted."
+              hint="Printed on the quotation, and copied to the invoice or cash memo when it is converted."
               error={errors.notes?.message}
             >
               <Textarea {...register('notes')} />

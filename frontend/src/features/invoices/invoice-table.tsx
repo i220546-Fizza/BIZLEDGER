@@ -3,24 +3,25 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { formatDay } from '@/lib/dates'
 import { formatMoney } from '@/lib/money'
 import { StatusBadge } from './status-badge'
-import type { InvoiceSummary } from './use-invoices'
+import { DOCUMENTS, type InvoiceSummary } from './use-invoices'
 
 export function InvoiceTable({
   invoices,
   empty,
-  showCustomer = true,
+  ofCustomer = false,
 }: {
   invoices: InvoiceSummary[]
   empty: string
-  showCustomer?: boolean
+  /** All of one customer: both kinds together, each with its name. */
+  ofCustomer?: boolean
 }) {
   return (
     <div className="overflow-hidden rounded-lg border">
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Cash memo</TableHead>
-            {showCustomer && <TableHead>Customer</TableHead>}
+            <TableHead>Number</TableHead>
+            {!ofCustomer && <TableHead>Customer</TableHead>}
             <TableHead>Date</TableHead>
             <TableHead>Due</TableHead>
             <TableHead>Status</TableHead>
@@ -33,13 +34,15 @@ export function InvoiceTable({
             <TableRow key={invoice.id}>
               <TableCell className="whitespace-nowrap">
                 <Link
-                  to={`/invoices/${invoice.id}`}
+                  to={`${DOCUMENTS[invoice.kind].path}/${invoice.id}`}
                   className="font-medium text-primary underline-offset-2 hover:underline"
                 >
                   {invoice.number ?? 'No number yet'}
                 </Link>
-                {invoice.kind === 'non_tax' && (
-                  <span className="block text-xs text-muted-foreground">Non-tax</span>
+                {ofCustomer && (
+                  <span className="block text-xs text-muted-foreground">
+                    {DOCUMENTS[invoice.kind].name}
+                  </span>
                 )}
                 {invoice.po_number && (
                   <span className="block text-xs text-muted-foreground">
@@ -47,7 +50,7 @@ export function InvoiceTable({
                   </span>
                 )}
               </TableCell>
-              {showCustomer && <TableCell className="min-w-40">{invoice.customer_name}</TableCell>}
+              {!ofCustomer && <TableCell className="min-w-40">{invoice.customer_name}</TableCell>}
               <TableCell className="whitespace-nowrap">{formatDay(invoice.issue_date)}</TableCell>
               <TableCell className="whitespace-nowrap">
                 {invoice.due_date && formatDay(invoice.due_date)}
