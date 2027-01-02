@@ -1,4 +1,4 @@
-import { Link, useParams } from 'react-router'
+import { Link, Navigate, useParams } from 'react-router'
 import { BackLink } from '@/components/back-link'
 import { Notice } from '@/components/notice'
 import { PageHeader } from '@/components/page-header'
@@ -7,12 +7,14 @@ import { CompanyRequired } from '@/features/companies/company-required'
 import { can, type CompanySummary } from '@/features/companies/use-companies'
 import { DocumentButtons } from '@/features/documents/document-buttons'
 import { DocumentHistory, PageSection } from '@/features/documents/document-history'
+import type { DocumentKind } from '@/features/documents/use-documents'
 import { DocumentEmails } from '@/features/emails/email-list'
 import { InvoiceActions } from '@/features/invoices/invoice-actions'
 import { InvoiceContent } from '@/features/invoices/invoice-content'
 import { StatusBadge } from '@/features/invoices/status-badge'
 import {
-  KINDS,
+  DOCUMENTS,
+  nameOf,
   useInvoice,
   type Invoice,
 } from '@/features/invoices/use-invoices'
@@ -21,42 +23,57 @@ import { errorMessage } from '@/lib/api'
 import { formatDay } from '@/lib/dates'
 import { formatMoney } from '@/lib/money'
 
-export function InvoicePage() {
+/**
+ * One sales tax invoice or cash memo. Links elsewhere may not know which of the two a
+ * record is, so they lead to /invoices and a cash memo moves on to its own address.
+ */
+export function InvoicePage({ kind }: { kind: DocumentKind }) {
   const { invoiceId = '' } = useParams()
   return (
-    <CompanyRequired title="Cash memo" permission="invoices.view">
+    <CompanyRequired title={DOCUMENTS[kind].name} permission="invoices.view">
       {(company) => (
         <>
-          <BackLink to="/invoices">Cash memos</BackLink>
-          <InvoiceDetails key={invoiceId} company={company} invoiceId={invoiceId} />
+          <BackLink to={DOCUMENTS[kind].path}>{DOCUMENTS[kind].plural}</BackLink>
+          <InvoiceDetails key={invoiceId} company={company} invoiceId={invoiceId} kind={kind} />
         </>
       )}
     </CompanyRequired>
   )
 }
 
-function InvoiceDetails({ company, invoiceId }: { company: CompanySummary; invoiceId: string }) {
+function InvoiceDetails({
+  company,
+  invoiceId,
+  kind,
+}: {
+  company: CompanySummary
+  invoiceId: string
+  kind: DocumentKind
+}) {
   const { data: invoice, error, isPending } = useInvoice(company.id, invoiceId)
 
-  if (isPending) return <Skeleton className="h-96" role="status" aria-label="Loading cash memo" />
+  if (isPending) return <Skeleton className="h-96" role="status" aria-label="Loading" />
   if (error) {
     return (
       <>
-        <PageHeader title="Cash memo" description={company.name} />
+        <PageHeader title={DOCUMENTS[kind].name} description={company.name} />
         <Notice tone="problem">{errorMessage(error)}</Notice>
       </>
     )
+  }
+  if (invoice.kind !== kind) {
+    return <Navigate to={`${DOCUMENTS[invoice.kind].path}/${invoiceId}`} replace />
   }
   const path = `/companies/${company.id}`
   return (
     <div className="max-w-5xl">
       <PageHeader
-        title={invoice.number ?? 'Draft cash memo'}
-        description={`${KINDS[invoice.kind]}, ${company.name}`}
+        title={invoice.number ?? `Draft ${nameOf(kind)}`}
+        description={`${DOCUMENTS[kind].name}, ${company.name}`}
         action={
           <DocumentButtons
             path={`${path}/invoices/${invoice.id}/pdf`}
-            fileName={invoice.number ?? 'draft-cash-memo'}
+            fileName={invoice.number ?? `draft-${nameOf(kind)}`}
           />
         }
       />
@@ -106,10 +123,11 @@ function InvoiceDetails({ company, invoiceId }: { company: CompanySummary; invoi
 
 function Messages({ company, invoice }: { company: CompanySummary; invoice: Invoice }) {
   const link = (id: string, label: string) => (
-    <Link to={`/invoices/${id}`} className="font-medium underline underline-offset-2">
+    <Link to={`${DOCUMENTS[invoice.kind].path}/${id}`} className="font-medium underline underline-offset-2">
       {label}
     </Link>
   )
+  const name = nameOf(invoice.kind)
   return (
     <>
       {invoice.blockers.map((text) => (
@@ -121,6 +139,19 @@ function Messages({ company, invoice }: { company: CompanySummary; invoice: Invo
           >
             Open company details
           </Link>
+        </Notice>
+      ))}
+      {invoice.reminders.map((text) => (
+        <Notice key={text}>
+          {text}{' '}
+          {can(company, 'customers.view') && (
+            <Link
+              to={`/customers/${invoice.customer_id}`}
+              className="font-medium underline underline-offset-2"
+            >
+              Open customer
+            </Link>
+          )}
         </Notice>
       ))}
       {invoice.cancel_reason && <Notice>Cancelled. Reason: {invoice.cancel_reason}</Notice>}
@@ -139,17 +170,17 @@ function Messages({ company, invoice }: { company: CompanySummary; invoice: Invo
           )}
           .
           {invoice.quotation.total !== invoice.total &&
-            ` The quoted total was ${formatMoney(invoice.quotation.total)}, which differs from this cash memo.`}
+            ` The quoted total was ${formatMoney(invoice.quotation.total)}, which differs from this ${name}.`}
         </Notice>
       )}
       {invoice.corrects && (
         <Notice>
-          This cash memo replaces {link(invoice.corrects.id, invoice.corrects.number ?? 'a draft')}.
+          This {name} replaces {link(invoice.corrects.id, invoice.corrects.number ?? 'a draft')}.
         </Notice>
       )}
       {invoice.corrected_by.map(({ id, number }) => (
         <Notice key={id}>
-          This cash memo was credited and replaced by {link(id, number ?? 'a new draft')}.
+          This {name} was credited and replaced by {link(id, number ?? 'a new draft')}.
         </Notice>
       ))}
     </>

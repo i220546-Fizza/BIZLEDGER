@@ -13,7 +13,6 @@ RatedCategory = Literal["standard", "reduced"]
 
 class DocumentSettings(FormModel):
     accent_color: Annotated[str, StringConstraints(pattern=r"^#[0-9a-fA-F]{6}$")]
-    show_side_strip: bool
     show_amount_in_words: bool
     invoice_note: Annotated[text(500) | None, AfterValidator(few_lines)]
     prices_include_tax: bool

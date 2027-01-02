@@ -24,7 +24,7 @@ export function SalesChart({ months }: { months: Dashboard['months'] }) {
   const values = months.map(({ amount }) => Number(amount))
   const highest = Math.max(...values)
   if (highest <= 0) {
-    return <EmptyState>Sales from approved cash memos in the last 12 months appear here.</EmptyState>
+    return <EmptyState>Sales from approved invoices and cash memos in the last 12 months appear here.</EmptyState>
   }
   const top = axisTop(highest)
   const shown = active === null ? null : months[active]

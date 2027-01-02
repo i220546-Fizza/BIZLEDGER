@@ -19,7 +19,7 @@ export function SettingsPage() {
           <InvoiceSettings key={selected.id} company={selected} />
         )}
         {!selected && !isPending && (
-          <Notice>Choose a company at the top to see its tax rates and cash memo settings.</Notice>
+          <Notice>Choose a company at the top to see its tax rates and document settings.</Notice>
         )}
         <SystemStatus />
       </div>

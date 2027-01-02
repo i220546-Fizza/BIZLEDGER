@@ -60,7 +60,6 @@ const SENT = {
 const ACCEPTED = { ...SENT, status: 'accepted', accepted_on: today() }
 const SETTINGS = {
   accent_color: '#404040',
-  show_side_strip: true,
   show_amount_in_words: false,
   invoice_note: null,
   prices_include_tax: false,
@@ -167,19 +166,19 @@ describe('a quotation', () => {
       [`POST ${one}/convert`]: apiError(409, 'This quotation was already converted.'),
     })
 
-    await user.click(await screen.findByRole('button', { name: 'Convert to cash memo' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Convert to a cash memo?' })
-    await user.click(within(dialog).getByRole('button', { name: 'Convert to cash memo' }))
+    await user.click(await screen.findByRole('button', { name: 'Convert to sales tax invoice' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Convert to a sales tax invoice?' })
+    await user.click(within(dialog).getByRole('button', { name: 'Convert to sales tax invoice' }))
     expect(await within(dialog).findByText('This quotation was already converted.')).toBeVisible()
   })
 
-  it('links to its cash memo once converted, and cannot be converted again', async () => {
+  it('links to its invoice once converted, and cannot be converted again', async () => {
     const invoice = { id: INVOICE_ID, number: 'ST-7' }
     renderApp(`/quotations/${ID}`, shown({ ...ACCEPTED, status: 'converted', invoice }))
 
     const link = await screen.findByRole('link', { name: 'ST-7' })
     expect(link).toHaveAttribute('href', `/invoices/${INVOICE_ID}`)
-    expect(screen.queryByRole('button', { name: 'Convert to cash memo' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Convert to sales tax invoice' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Undo the answer' })).not.toBeInTheDocument()
   })
 
@@ -192,7 +191,7 @@ describe('a quotation', () => {
     })
     expect(await screen.findByRole('heading', { name: 'QT-5' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'View PDF' })).toBeInTheDocument()
-    for (const name of ['Convert to cash memo', 'Duplicate', 'Undo the answer']) {
+    for (const name of ['Convert to sales tax invoice', 'Duplicate', 'Undo the answer']) {
       expect(screen.queryByRole('button', { name })).not.toBeInTheDocument()
     }
   })

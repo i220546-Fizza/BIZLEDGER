@@ -51,7 +51,7 @@ export function AcceptDialog({
               onChange={(event) => setAcceptedOn(event.target.value)}
             />
           </Field>
-          <Field label="Customer's PO number (optional)" hint="Copied to the cash memo.">
+          <Field label="Customer's PO number (optional)" hint="Copied to the invoice or cash memo.">
             <Input
               maxLength={100}
               value={poNumber}

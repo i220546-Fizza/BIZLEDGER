@@ -46,7 +46,7 @@ export function LineItems({ companyId }: { companyId: string }) {
                   <Input inputMode="decimal" {...register(`${name}.quantity`)} />
                 </Field>
                 <Field label="Unit" error={error?.unit?.message} className="lg:col-span-1">
-                  <Input {...register(`${name}.unit`)} />
+                  <Input placeholder="pcs" {...register(`${name}.unit`)} />
                 </Field>
                 <Field
                   label="Unit price"

@@ -5,10 +5,11 @@ import { useNavigate } from 'react-router'
 import { Notice } from '@/components/notice'
 import { Button } from '@/components/ui/button'
 import { Field } from '@/components/ui/field'
-import { Input, NativeSelect, Textarea } from '@/components/ui/input'
+import { Input, Textarea } from '@/components/ui/input'
 import { CustomerField, PricesIncludeTax } from '@/features/documents/form-fields'
 import { LineItems } from '@/features/documents/line-items'
 import { LiveTotals } from '@/features/documents/live-totals'
+import type { DocumentKind } from '@/features/documents/use-documents'
 import type { DocumentSettings } from '@/features/settings/use-settings'
 import { errorMessage } from '@/lib/api'
 import { addDays } from '@/lib/dates'
@@ -19,25 +20,28 @@ import {
   type InvoiceBody,
   type InvoiceValues,
 } from './invoice-schema'
-import { KINDS, useSaveInvoice, type Invoice } from './use-invoices'
+import { DOCUMENTS, nameOf, useSaveInvoice, type Invoice } from './use-invoices'
 
 /** Writes a new draft, or changes an existing one. */
 export function InvoiceForm({
   companyId,
   settings,
+  kind,
   invoice,
 }: {
   companyId: string
   settings: DocumentSettings
+  kind: DocumentKind
   invoice?: Invoice
 }) {
   const navigate = useNavigate()
+  const isMemo = kind === 'non_tax'
   const save = useSaveInvoice(companyId, invoice?.id)
   // The version this form started from, even if the invoice is fetched again meanwhile.
   const [version] = useState(invoice?.version)
   const form = useForm<InvoiceValues, unknown, InvoiceBody>({
     resolver: zodResolver(invoiceSchema),
-    defaultValues: invoice ? valuesOf(invoice) : newInvoice(settings),
+    defaultValues: invoice ? valuesOf(invoice) : newInvoice(settings, kind),
   })
   const { register, handleSubmit, setValue, getFieldState, formState } = form
   const { errors } = formState
@@ -45,7 +49,7 @@ export function InvoiceForm({
   const submit = handleSubmit(async (values) => {
     try {
       const saved = await save.mutateAsync(version === undefined ? values : { ...values, version })
-      void navigate(`/invoices/${saved.id}`)
+      void navigate(`${DOCUMENTS[kind].path}/${saved.id}`)
     } catch {
       // Shown below from save.error.
     }
@@ -55,27 +59,18 @@ export function InvoiceForm({
     <FormProvider {...form}>
       <form onSubmit={submit} noValidate className="max-w-5xl space-y-6">
         <section className="grid gap-4 rounded-lg border p-5 sm:grid-cols-2 lg:grid-cols-3">
-          <Field label="Cash memo type">
-            <NativeSelect {...register('kind')}>
-              {Object.entries(KINDS).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </NativeSelect>
-          </Field>
           <CustomerField
             companyId={companyId}
             name={invoice?.customer_name}
-            className="lg:col-span-2"
+            className="sm:col-span-2 lg:col-span-2"
           />
-          <Field label="Cash memo date" error={errors.issue_date?.message}>
+          <Field label={isMemo ? 'Memo date' : 'Invoice date'} error={errors.issue_date?.message}>
             <Input
               type="date"
               {...register('issue_date', {
                 onChange: (event: { target: { value: string } }) => {
                   // Move the suggested due date along, unless the user chose their own.
-                  const suggest = !invoice && settings.due_days !== null && event.target.value
+                  const suggest = !invoice && !isMemo && settings.due_days !== null && event.target.value
                   if (suggest && !getFieldState('due_date').isTouched) {
                     setValue('due_date', addDays(event.target.value, settings.due_days ?? 0))
                   }
@@ -101,7 +96,7 @@ export function InvoiceForm({
             </Field>
             <Field
               label="Notes (optional)"
-              hint="Printed on the cash memo."
+              hint={`Printed on the ${nameOf(kind)}.`}
               error={errors.notes?.message}
             >
               <Textarea {...register('notes')} />

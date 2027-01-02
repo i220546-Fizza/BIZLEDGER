@@ -29,6 +29,11 @@ import { ReportsPage } from '@/pages/reports-page'
 import { SetPasswordPage } from '@/pages/set-password-page'
 import { SettingsPage } from '@/pages/settings-page'
 
+const SALES = [
+  ['invoices', 'sales_tax'],
+  ['cash-memos', 'non_tax'],
+] as const
+
 export function App() {
   return (
     <Routes>
@@ -47,10 +52,14 @@ export function App() {
           <Route index element={<DashboardPage />} />
           <Route path="companies" element={<CompaniesPage />} />
           <Route path="companies/:companyId" element={<CompanyPage />} />
-          <Route path="invoices" element={<InvoicesPage />} />
-          <Route path="invoices/new" element={<InvoiceEditPage />} />
-          <Route path="invoices/:invoiceId" element={<InvoicePage />} />
-          <Route path="invoices/:invoiceId/edit" element={<InvoiceEditPage />} />
+          {SALES.map(([path, kind]) => (
+            <Route key={path} path={path}>
+              <Route index element={<InvoicesPage key={kind} kind={kind} />} />
+              <Route path="new" element={<InvoiceEditPage key={kind} kind={kind} />} />
+              <Route path=":invoiceId" element={<InvoicePage kind={kind} />} />
+              <Route path=":invoiceId/edit" element={<InvoiceEditPage kind={kind} />} />
+            </Route>
+          ))}
           <Route path="quotations" element={<QuotationsPage />} />
           <Route path="quotations/new" element={<QuotationEditPage />} />
           <Route path="quotations/:quotationId" element={<QuotationPage />} />

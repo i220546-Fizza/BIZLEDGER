@@ -210,7 +210,7 @@ def read_invoice_pdf(
 ) -> PDFResponse:
     invoice = invoices.get(session, allowed.company, invoice_id)
     content = build.invoice_pdf(session, allowed.company, invoice, paper)
-    return pdf_response(content, invoice.number or "draft-cash-memo")
+    return pdf_response(content, invoice.number or f"draft-{documents.name_of(invoice)}")
 
 
 @router.get("/credit-notes/{credit_note_id}/pdf", response_class=PDFResponse)

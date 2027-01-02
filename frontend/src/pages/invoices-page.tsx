@@ -8,32 +8,34 @@ import { can, type CompanySummary } from '@/features/companies/use-companies'
 import { DocumentFilters } from '@/features/documents/document-filters'
 import { useDocumentFilters } from '@/features/documents/use-document-filters'
 import { InvoiceTable } from '@/features/invoices/invoice-table'
-import { KINDS, STATUSES, useInvoices } from '@/features/invoices/use-invoices'
+import type { DocumentKind } from '@/features/documents/use-documents'
+import { DOCUMENTS, nameOf, STATUSES, useInvoices } from '@/features/invoices/use-invoices'
 import { Pagination } from '@/features/records/list-controls'
 import { errorMessage } from '@/lib/api'
 
-export function InvoicesPage() {
+export function InvoicesPage({ kind }: { kind: DocumentKind }) {
   return (
-    <CompanyRequired title="Cash memos" permission="invoices.view">
-      {(company) => <InvoiceList key={company.id} company={company} />}
+    <CompanyRequired title={DOCUMENTS[kind].plural} permission="invoices.view">
+      {(company) => <InvoiceList key={company.id} company={company} kind={kind} />}
     </CompanyRequired>
   )
 }
 
-function InvoiceList({ company }: { company: CompanySummary }) {
-  const { filters, page, setFilter, setPage } = useDocumentFilters(STATUSES, KINDS)
-  const { data, error, isPending } = useInvoices(company.id, { ...filters, page })
+function InvoiceList({ company, kind }: { company: CompanySummary; kind: DocumentKind }) {
+  const { path, plural, about } = DOCUMENTS[kind]
+  const { filters, page, setFilter, setPage } = useDocumentFilters(STATUSES)
+  const { data, error, isPending } = useInvoices(company.id, { ...filters, kind, page })
   const isFiltered = Object.values(filters).some(Boolean)
 
   return (
     <>
       <PageHeader
-        title="Cash memos"
-        description={company.name}
+        title={plural}
+        description={`${company.name}. ${about}`}
         action={
           can(company, 'invoices.create') && (
             <Button asChild>
-              <Link to="/invoices/new">New cash memo</Link>
+              <Link to={`${path}/new`}>New {nameOf(kind)}</Link>
             </Button>
           )
         }
@@ -41,16 +43,15 @@ function InvoiceList({ company }: { company: CompanySummary }) {
       <DocumentFilters
         filters={filters}
         statuses={STATUSES}
-        kinds={KINDS}
         onChange={setFilter}
       />
       {error && <Notice tone="problem">{errorMessage(error)}</Notice>}
-      {isPending && <Skeleton className="h-56" role="status" aria-label="Loading cash memos" />}
+      {isPending && <Skeleton className="h-56" role="status" aria-label="Loading" />}
       {data && (
         <>
           <InvoiceTable
             invoices={data.items}
-            empty={isFiltered ? 'No cash memos match' : 'No cash memos yet'}
+            empty={isFiltered ? `No ${plural.toLowerCase()} match` : `No ${plural.toLowerCase()} yet`}
           />
           <Pagination page={page} total={data.total} onChange={setPage} />
         </>

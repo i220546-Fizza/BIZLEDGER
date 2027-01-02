@@ -2,7 +2,7 @@
 
 Heading in the centre, logo top right, buyer block left, seller block right, a
 table whose column lines run down the page, totals under the last columns, a
-signature line, and a pale strip on the right with the address.
+signature line, and the address along the bottom.
 
 Everything is measured in A4 points. A5 is drawn on a smaller sheet and then reduced
 a little, so its letters stay larger than on an A4 page shrunk to fit.
@@ -31,10 +31,7 @@ PaperSize = Literal["A4", "A5"]
 # The sheet, and how much the drawing is reduced on it. 10 point text is 8 point on A5.
 PAPERS = {"A4": (A4, 1.0), "A5": (A5, 0.8)}
 LEFT = 28
-# Distances from the right edge of the page.
-STRIP_LEFT, STRIP_RIGHT = 103, 29
 INK = HexColor("#262626")
-STRIP_COLOR = HexColor("#fafaf0")
 TEXT_SIZE, LINE = 10, 12.5
 ROW_GAP = 6
 # Distances from the top edge of the page.
@@ -68,7 +65,6 @@ class Document:
     seller_name: str
     logo: Path | None
     accent: str
-    side_strip: bool
     # (label, value) pairs. A blank value still prints its label, as on the original.
     left: list[tuple[str, str]]
     right: list[tuple[str, str]]
@@ -102,11 +98,10 @@ class _Page:
         self.doc = document
         (width, height), self.scale = PAPERS[paper]
         self.width, self.height = width / self.scale, height / self.scale
-        self.strip_left, self.strip_right = self.width - STRIP_LEFT, self.width - STRIP_RIGHT
         self.top = self.height - TOP
         self.most_footnotes = MOST_FOOTNOTES[paper]
         self.accent = HexColor(document.accent)
-        self.right_edge = (self.strip_left - 5) if document.side_strip else self.width - LEFT
+        self.right_edge = self.width - LEFT
         width = self.right_edge - LEFT
         self.edges = [LEFT]
         shares = [column.share for column in document.columns]
@@ -116,6 +111,9 @@ class _Page:
             shares[1] -= 0.03
         for share in shares:
             self.edges.append(self.edges[-1] + width * share)
+        # Where the seller block starts: after the description, or where a narrower one
+        # would squeeze the buyer block.
+        self.middle = max(self.edges[2], LEFT + width * 0.48)
         self.blocks = self._measure_blocks()
         self.first_total = self.edges[len(document.columns) - len(document.totals)]
         self.footnotes = self._wrap_footnotes()
@@ -225,7 +223,7 @@ class _Page:
 
     def _blocks_at(self, size: float) -> dict:
         line = LINE * size / TEXT_SIZE
-        middle = self.edges[2]
+        middle = self.middle
         left = [
             (label, self._wrap(value, middle - LEFT - 82, size=size) or [""])
             for label, value in self.doc.left
@@ -259,44 +257,17 @@ class _Page:
             canvas.restoreState()
 
         address = [line for line in doc.address.splitlines() if line.strip()]
-        if doc.side_strip:
-            canvas.setFillColor(STRIP_COLOR)
-            canvas.rect(
-                self.strip_left,
-                0,
-                self.strip_right - self.strip_left,
-                self.height,
-                stroke=0,
-                fill=1,
-            )
-            width = self.strip_right - self.strip_left - 4
-            lines = []
-            for text in [*address, *doc.phones]:
-                lines += self._wrap(text, width, size=8)
-            y = 36 + (len(lines) - 1) * 10
-            for text in lines:
-                self._text(
-                    (self.strip_left + self.strip_right) / 2, y, text, size=8, align="center"
-                )
-                y -= 10
-            if doc.email:
-                canvas.saveState()
-                canvas.translate(self.strip_right + 13, 36)
-                canvas.rotate(90)
-                self._text(0, 0, doc.email, size=11)
-                canvas.restoreState()
-        else:
-            canvas.setStrokeColor(self.accent)
-            canvas.setLineWidth(0.6)
-            canvas.line(LEFT, 52, self.right_edge, 52)
-            contact = "   ".join(part for part in [*doc.phones, doc.email] if part)
-            width = self.right_edge - LEFT - 70
-            size = 8.0
-            place = ", ".join(part.strip().rstrip(",") for part in address)
-            while len(lines := self._wrap(place, width, size=size)) > 2 and size > 4:
-                size -= 0.5
-            for index, text in enumerate([*lines, contact]):
-                self._text(LEFT, 42 - index * 10, text, size=size)
+        canvas.setStrokeColor(self.accent)
+        canvas.setLineWidth(0.6)
+        canvas.line(LEFT, 52, self.right_edge, 52)
+        contact = "   ".join(part for part in [*doc.phones, doc.email] if part)
+        width = self.right_edge - LEFT - 70
+        size = 8.0
+        place = ", ".join(part.strip().rstrip(",") for part in address)
+        while len(lines := self._wrap(place, width, size=size)) > 2 and size > 4:
+            size -= 0.5
+        for index, text in enumerate([*lines, contact]):
+            self._text(LEFT, 42 - index * 10, text, size=size)
 
     def _title(self) -> None:
         doc = self.doc
@@ -332,7 +303,7 @@ class _Page:
     def _blocks(self) -> None:
         for side, x, value_x in (
             ("left", LEFT + 3, LEFT + 80),
-            ("right", self.edges[2] + 4, self.edges[2] + 84),
+            ("right", self.middle + 4, self.middle + 84),
         ):
             size, line = self.blocks["size"], self.blocks["line"]
             y = self.top - line + 3

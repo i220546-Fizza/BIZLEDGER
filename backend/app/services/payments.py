@@ -327,7 +327,7 @@ def _apply(
     """Make the payment's allocations match, and move each invoice's paid amount along."""
     amounts = {row.invoice_id: row.amount for row in wanted}
     if len(amounts) != len(wanted):
-        raise AppError(422, "duplicate_invoice", "A cash memo is listed twice.")
+        raise AppError(422, "duplicate_invoice", "An invoice or cash memo is listed twice.")
     if sum(amounts.values(), ZERO) > payment.amount:
         raise AppError(409, "over_allocated", "This applies more than the payment's amount.")
 
@@ -347,7 +347,7 @@ def _apply(
     for invoice_id in amounts:
         invoice = by_id.get(invoice_id)
         if invoice is None or invoice.customer_id != payment.customer_id:
-            raise AppError(404, "not_found", "Cash memo not found for this customer.")
+            raise AppError(404, "not_found", "Invoice or cash memo not found for this customer.")
 
     for invoice in locked:
         row = current.get(invoice.id)
@@ -380,8 +380,9 @@ def _change_paid(
 ) -> None:
     if invoice.status not in (*invoices.OPEN, "paid"):
         status = invoice.status.replace("_", " ")
+        name = documents.name_of(invoice)
         raise AppError(
-            409, "wrong_status", f"A payment cannot be applied to a cash memo that is {status}."
+            409, "wrong_status", f"A payment cannot be applied to a {name} that is {status}."
         )
     if change > invoice.balance:
         raise AppError(

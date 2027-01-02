@@ -27,8 +27,8 @@ from app.services.amounts import ZERO
 
 MOST_ROWS = 5000
 SALES_NOTE = (
-    "Approved cash memos, without cancelled ones. "
-    "A credit note is taken off on the date of its cash memo."
+    "Approved invoices and cash memos, without cancelled ones. "
+    "A credit note is taken off on the date of the sale it belongs to."
 )
 CATEGORY_NAMES = {
     "standard": "Standard rate",
@@ -89,7 +89,7 @@ def _add(rows: list[Row], *columns: int) -> list[Cell]:
 # --- Sales -------------------------------------------------------------------
 
 SALES_COLUMNS = [
-    ("Cash memos", "count"),
+    ("Sales", "count"),
     ("Sales excluding tax", "money"),
     ("Sales tax", "money"),
     ("Sales including tax", "money"),
@@ -201,8 +201,8 @@ def _tax(session: Session, company: Company, period: Period) -> Report:
             ("Sales tax", "money"),
         ],
         rows,
-        "Tax charged on approved sales tax cash memos, by cash memo date, whether or not the "
-        "customer has paid. Credit notes are taken off on the date of their cash memo. "
+        "Tax charged on approved sales tax invoices, by invoice date, whether or not the "
+        "customer has paid. Credit notes are taken off on the date of their invoice. "
         "Check with your tax adviser before you use it for a return.",
         totals=_add(rows, 3, 4),
     )
@@ -225,6 +225,7 @@ def _invoice_list(title: str, note: str, wanted: Callable[[], object]) -> Callab
             Row(
                 cells=[
                     invoice.number,
+                    documents.name_of(invoice).capitalize(),
                     documents.buyer_of(invoice)["name"],
                     invoice.issue_date,
                     invoice.due_date,
@@ -238,7 +239,8 @@ def _invoice_list(title: str, note: str, wanted: Callable[[], object]) -> Callab
             for invoice in session.scalars(query)
         ]
         columns = [
-            ("Cash memo", "text"),
+            ("Number", "text"),
+            ("Type", "text"),
             ("Customer", "text"),
             ("Date", "date"),
             ("Due", "date"),
@@ -247,7 +249,7 @@ def _invoice_list(title: str, note: str, wanted: Callable[[], object]) -> Callab
             ("Paid", "money"),
             ("Balance", "money"),
         ]
-        totals = _add(rows, 4, 5, 6, 7)
+        totals = _add(rows, 5, 6, 7, 8)
         return _report(title, company.name, period, columns, rows, note, totals=totals)
 
     return report
@@ -308,7 +310,7 @@ def _receivables(session: Session, company: Company, period: Period) -> Report:
         ],
         rows,
         f"What customers owe as of {today:%d %b %Y}, including sales tax. The dates choose by "
-        "cash memo date. On account is money received but not yet applied to a cash memo. "
+        "date of sale. On account is money received but not yet applied to a sale. "
         "It is not taken off the total owed.",
         totals=_add(rows, 1, 2, 3, 4, 5, 6, 7),
     )
@@ -353,7 +355,7 @@ def _payments(session: Session, company: Company, period: Period) -> Report:
         ],
         rows,
         "By payment date, without voided payments. Tax withheld by a customer settles an "
-        "cash memo but is not money you received.",
+        "sale but is not money you received.",
         totals=_add(rows, 5),
     )
 
@@ -453,7 +455,7 @@ def ledger(session: Session, company: Company, customer_id: uuid.UUID, period: P
         ],
         rows,
         "A positive balance is what the customer owes. A negative one is money on account. "
-        "Cancelled cash memos and voided payments are left out.",
+        "Cancelled sales and voided payments are left out.",
         totals=["Total", None, None, total_debit, total_credit, balance],
     )
 
@@ -465,7 +467,9 @@ def _ledger_entries(session: Session, company: Company, customer: Customer) -> l
     entries = []
     for invoice in session.scalars(select(Invoice).where(*counted)):
         record = Record(type="invoice", id=invoice.id)
-        text = f"Cash memo, PO {invoice.po_number}" if invoice.po_number else "Cash memo"
+        text = documents.name_of(invoice).capitalize()
+        if invoice.po_number:
+            text += f", PO {invoice.po_number}"
         when = (invoice.issue_date, 0, invoice.finalized_at)
         entries.append((*when, record, invoice.number, text, invoice.total, ZERO))
     notes = select(CreditNote).join(CreditNote.invoice).where(*counted)
@@ -496,21 +500,21 @@ _BUILDERS: dict[str, Callable[[Session, Company, Period], Report]] = {
     "customer-sales": _customer_sales,
     "tax": _tax,
     "paid-invoices": _invoice_list(
-        "Paid cash memos",
-        "Cash memos with nothing left to pay, by cash memo date. Those settled only by "
+        "Paid invoices and cash memos",
+        "Invoices and cash memos with nothing left to pay, by date. Those settled only by "
         "credit notes are left out.",
         lambda: Invoice.status == "paid",
     ),
     "unpaid-invoices": _invoice_list(
-        "Unpaid cash memos",
-        "Approved cash memos with something left to pay, including partially paid ones, "
-        "by cash memo date.",
+        "Unpaid invoices and cash memos",
+        "Approved invoices and cash memos with something left to pay, including partially "
+        "paid ones, by date.",
         _is_unpaid,
     ),
     "overdue-invoices": _invoice_list(
-        "Overdue cash memos",
-        "Cash memos past their due date with something left to pay. The dates choose by "
-        "cash memo date.",
+        "Overdue invoices and cash memos",
+        "Invoices and cash memos past their due date with something left to pay. The dates "
+        "choose by date of sale.",
         lambda: invoices.is_overdue(get_settings().today()),
     ),
     "receivables": _receivables,

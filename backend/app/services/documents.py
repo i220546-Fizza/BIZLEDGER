@@ -39,6 +39,11 @@ SELLER_FIELDS = (
 )
 
 
+def name_of(invoice: Invoice) -> str:
+    """What people call it. Both are stored as invoices."""
+    return "sales tax invoice" if invoice.kind == "sales_tax" else "cash memo"
+
+
 # --- Printed copies ----------------------------------------------------------
 
 
@@ -60,7 +65,7 @@ def seller_of(document: Printed, company: Company) -> dict[str, str | None]:
 
 
 def design_of(session: Session, document: Printed, company: Company) -> dict:
-    fields = {"accent_color", "show_side_strip", "show_amount_in_words", "invoice_note"}
+    fields = {"accent_color", "show_amount_in_words", "invoice_note"}
     return document.design or doc_settings.read(session, company).model_dump(include=fields)
 
 

@@ -8,7 +8,14 @@ import { EmailButton } from '@/features/emails/email-button'
 import { errorMessage } from '@/lib/api'
 import { isZero } from '@/lib/money'
 import { CreditDialog } from './credit-dialog'
-import { useDeleteDraft, useInvoiceAction, type Invoice, type InvoiceAction } from './use-invoices'
+import {
+  DOCUMENTS,
+  nameOf,
+  useDeleteDraft,
+  useInvoiceAction,
+  type Invoice,
+  type InvoiceAction,
+} from './use-invoices'
 
 type Step = {
   action: InvoiceAction | 'delete'
@@ -18,40 +25,40 @@ type Step = {
   asksReason?: boolean
 }
 
-const STEPS: Record<string, Step> = {
+const stepsFor = (name: string): Record<string, Step> => ({
   approve: {
     action: 'approve',
     label: 'Approve',
-    title: 'Approve this cash memo?',
+    title: `Approve this ${name}?`,
     description:
-      'It gets its cash memo number and can no longer be changed. Later corrections need a credit note.',
+      `It gets its number and can no longer be changed. Later corrections need a credit note.`,
   },
   sendBack: {
     action: 'send-back',
     label: 'Send back to draft',
     title: 'Send back to draft',
-    description: 'The cash memo can then be changed and submitted again.',
+    description: `The ${name} can then be changed and submitted again.`,
     asksReason: true,
   },
   markSent: {
     action: 'mark-sent',
     label: 'Mark as sent',
-    title: 'Mark this cash memo as sent?',
+    title: `Mark this ${name} as sent?`,
     description:
-      'Use this after you have given the cash memo to the customer yourself. A cash memo emailed from BizLedger is marked automatically.',
+      `Use this after you have given the ${name} to the customer yourself. A ${name} emailed from BizLedger is marked automatically.`,
   },
   correct: {
     action: 'correct',
-    label: 'Correct this cash memo',
-    title: 'Correct this cash memo',
+    label: `Correct this ${name}`,
+    title: `Correct this ${name}`,
     description:
-      'A credit note takes back all that is left of this cash memo, and a new draft opens with the same content for you to correct.',
+      `A credit note takes back all that is left of this ${name}, and a new draft opens with the same content for you to correct.`,
     asksReason: true,
   },
   cancel: {
     action: 'cancel',
-    label: 'Cancel cash memo',
-    title: 'Cancel this cash memo?',
+    label: `Cancel ${name}`,
+    title: `Cancel this ${name}?`,
     description: 'It stays on record with its number, marked as cancelled. This cannot be undone.',
     asksReason: true,
   },
@@ -61,7 +68,7 @@ const STEPS: Record<string, Step> = {
     title: 'Delete this draft?',
     description: 'The draft is removed for good.',
   },
-}
+})
 
 /** The steps this user can take with this invoice now. The server checks each one again. */
 export function InvoiceActions({
@@ -72,6 +79,8 @@ export function InvoiceActions({
   invoice: Invoice
 }) {
   const navigate = useNavigate()
+  const { path } = DOCUMENTS[invoice.kind]
+  const STEPS = stepsFor(nameOf(invoice.kind))
   const act = useInvoiceAction(company.id, invoice)
   const remove = useDeleteDraft(company.id, invoice.id)
   const [step, setStep] = useState<Step | null>(null)
@@ -95,7 +104,7 @@ export function InvoiceActions({
   function confirm(reason: string) {
     if (!step) return
     if (step.action === 'delete') {
-      remove.mutate(undefined, { onSuccess: () => void navigate('/invoices') })
+      remove.mutate(undefined, { onSuccess: () => void navigate(path) })
       return
     }
     act.mutate(
@@ -103,7 +112,7 @@ export function InvoiceActions({
       {
         onSuccess: (result) => {
           setStep(null)
-          if (step.action === 'correct') void navigate(`/invoices/${result.id}/edit`)
+          if (step.action === 'correct') void navigate(`${path}/${result.id}/edit`)
         },
       },
     )
@@ -131,7 +140,7 @@ export function InvoiceActions({
               Submit for approval
             </Button>
             <Button variant="outline" asChild>
-              <Link to={`/invoices/${invoice.id}/edit`}>Edit</Link>
+              <Link to={`${path}/${invoice.id}/edit`}>Edit</Link>
             </Button>
           </>
         )}
@@ -156,7 +165,7 @@ export function InvoiceActions({
             onClick={() =>
               act.mutate(
                 { action: 'duplicate' },
-                { onSuccess: (copy) => void navigate(`/invoices/${copy.id}/edit`) },
+                { onSuccess: (copy) => void navigate(`${path}/${copy.id}/edit`) },
               )
             }
           >

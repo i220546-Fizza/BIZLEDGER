@@ -13,7 +13,7 @@ not listed here is built and was tested as described in [milestones](milestones.
 | Tax rate is a field on the invoice | You choose a tax category per line. The rate comes from the company's rates and the invoice date | The brief also asks for rates by company and date |
 | Customer address, NTN and STRN are fields on the invoice | They come from the customer's record and are copied into the invoice at approval | One place to correct them, and approved invoices stay as they were |
 | Discount | An amount for each line, not a percentage or one discount for the whole document | Each line can have its own tax |
-| Each company has its own invoice and quotation templates | One layout, based on the Everfine invoice, with each company's logo, colour, side strip, note, terms and amount in words | There is no template designer, and Hashir Associates uses the same layout |
+| Each company has its own invoice and quotation templates | One layout, based on the Everfine invoice, with each company's logo, colour, note, terms and amount in words | There is no template designer, and Hashir Associates uses the same layout |
 | shadcn/ui | Components written in the same style and with the same building blocks, kept in the project | They follow the olive, teal and cream design |
 | Overdue and Expired are statuses | They are worked out from the date and never stored | They are always right, without a nightly job |
 | Soft deletion where appropriate | Customers, products, employees and companies are deactivated. Only drafts, unused categories and unused tax rates are really deleted | Issued documents always keep what they refer to |

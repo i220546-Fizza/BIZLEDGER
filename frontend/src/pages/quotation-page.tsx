@@ -13,6 +13,7 @@ import { DocumentEmails } from '@/features/emails/email-list'
 import { QuotationActions } from '@/features/quotations/quotation-actions'
 import { QuotationBadge } from '@/features/quotations/quotation-badge'
 import { useQuotation, type Quotation } from '@/features/quotations/use-quotations'
+import { DOCUMENTS, nameOf } from '@/features/invoices/use-invoices'
 import { errorMessage } from '@/lib/api'
 import { formatDay } from '@/lib/dates'
 
@@ -94,7 +95,7 @@ function QuotationDetails({
 
 function Messages({ company, quotation }: { company: CompanySummary; quotation: Quotation }) {
   const { invoice, reject_reason } = quotation
-  const invoiceName = invoice?.number ?? 'a draft cash memo'
+  const invoiceName = invoice?.number ?? `a draft ${nameOf(quotation.kind)}`
   return (
     <>
       {quotation.status === 'expired' && (
@@ -109,7 +110,7 @@ function Messages({ company, quotation }: { company: CompanySummary; quotation: 
           Converted to{' '}
           {can(company, 'invoices.view') ? (
             <Link
-              to={`/invoices/${invoice.id}`}
+              to={`${DOCUMENTS[quotation.kind].path}/${invoice.id}`}
               className="font-medium underline underline-offset-2"
             >
               {invoiceName}

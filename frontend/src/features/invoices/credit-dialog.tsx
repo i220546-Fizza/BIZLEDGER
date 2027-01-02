@@ -42,7 +42,7 @@ export function CreditDialog({
       open
       onClose={onClose}
       title="Issue a credit note"
-      description="Enter how much of each item to credit. The amounts follow from the cash memo."
+      description="Enter how much of each item to credit. The amounts follow from the original."
     >
       {act.error && <Notice tone="problem">{errorMessage(act.error)}</Notice>}
       <form

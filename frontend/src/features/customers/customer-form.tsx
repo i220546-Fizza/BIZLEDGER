@@ -96,7 +96,7 @@ export function CustomerForm({
         >
           <Textarea {...register('shipping_address')} />
         </Field>
-        <Field label="NTN" error={errors.ntn?.message}>
+        <Field label="NTN or CNIC" hint="A person without an NTN: enter the CNIC." error={errors.ntn?.message}>
           <Input {...register('ntn')} />
         </Field>
         <Field label="STRN" hint="Sales tax registration number" error={errors.strn?.message}>

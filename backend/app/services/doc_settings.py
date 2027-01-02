@@ -25,7 +25,6 @@ from app.services import audit
 
 DEFAULTS = DocumentSettings(
     accent_color="#404040",
-    show_side_strip=True,
     show_amount_in_words=False,
     invoice_note=None,
     prices_include_tax=False,

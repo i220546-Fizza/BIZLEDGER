@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { can, type CompanySummary } from '@/features/companies/use-companies'
 import { ConfirmDialog } from '@/features/documents/confirm-dialog'
 import { errorMessage } from '@/lib/api'
+import { DOCUMENTS, nameOf } from '@/features/invoices/use-invoices'
 import { AcceptDialog } from './accept-dialog'
 import {
   useConvertQuotation,
@@ -22,7 +23,7 @@ type Step = {
   asksReason?: boolean
 }
 
-const STEPS: Record<string, Step> = {
+const stepsFor = (name: string): Record<string, Step> => ({
   issue: {
     action: 'issue',
     label: 'Issue quotation',
@@ -45,10 +46,10 @@ const STEPS: Record<string, Step> = {
   },
   convert: {
     action: 'convert',
-    label: 'Convert to cash memo',
-    title: 'Convert to a cash memo?',
+    label: `Convert to ${name}`,
+    title: `Convert to a ${name}?`,
     description:
-      'A draft cash memo opens with the same items and notes, dated today and linked to this quotation. You can check it before it is approved.',
+      `A draft ${name} opens with the same items and notes, dated today and linked to this quotation. You can check it before it is approved.`,
   },
   delete: {
     action: 'delete',
@@ -56,7 +57,7 @@ const STEPS: Record<string, Step> = {
     title: 'Delete this draft?',
     description: 'The draft is removed for good.',
   },
-}
+})
 
 /** The steps this user can take with this quotation now. The server checks each one again. */
 export function QuotationActions({
@@ -67,6 +68,7 @@ export function QuotationActions({
   quotation: Quotation
 }) {
   const navigate = useNavigate()
+  const STEPS = stepsFor(nameOf(quotation.kind))
   const act = useQuotationAction(company.id, quotation)
   const convert = useConvertQuotation(company.id, quotation)
   const remove = useDeleteQuotation(company.id, quotation.id)
@@ -90,7 +92,7 @@ export function QuotationActions({
       remove.mutate(undefined, { onSuccess: () => void navigate('/quotations') })
     } else if (step.action === 'convert') {
       convert.mutate(undefined, {
-        onSuccess: (invoice) => void navigate(`/invoices/${invoice.id}`),
+        onSuccess: (invoice) => void navigate(`${DOCUMENTS[quotation.kind].path}/${invoice.id}`),
       })
     } else {
       act.mutate(
