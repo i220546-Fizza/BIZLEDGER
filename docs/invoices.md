@@ -1,6 +1,8 @@
 # Cash memos
 
-BizLedger calls its invoices cash memos on screen and on paper. The code, the API and
+BizLedger calls its invoices cash memos on screen and on paper, except that a printed
+sales tax one is still headed SALES TAX INVOICE, because buyers need a tax invoice to
+claim the tax. The code, the API and
 the web addresses still say `invoice`.
 
 ## Amounts

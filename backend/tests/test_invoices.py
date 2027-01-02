@@ -75,7 +75,7 @@ def test_non_tax_invoice_never_has_tax(office):
     assert invoice["prices_include_tax"] is False
     assert invoice["items"][0]["tax_category"] is None
     printed = office.pdf_text(f"invoices/{invoice['id']}")
-    assert "NON-TAX CASH MEMO" in printed
+    assert "NON-TAX CASH MEMO" in printed and "Memo No." in printed
     assert "Sales Tax" not in printed and "SALES TAX" not in printed
 
 
@@ -531,7 +531,8 @@ def test_pdf_shows_the_whole_document(office):
     printed = office.pdf_text(path)
 
     for expected in (
-        "SALES TAX CASH MEMO",
+        "SALES TAX INVOICE",
+        "Inv. No.",
         "ST-1",
         "PO-55",
         "SELLER-NTN",

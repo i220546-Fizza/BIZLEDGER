@@ -46,7 +46,10 @@ def invoice_pdf(
     if invoice.notes:
         footnotes.append(invoice.notes)
 
-    left = [("Memo No.", invoice.number or "Not issued yet"), ("Date :", _date(invoice.issue_date))]
+    left = [
+        ("Inv. No." if is_taxed else "Memo No.", invoice.number or "Not issued yet"),
+        ("Date :", _date(invoice.issue_date)),
+    ]
     if invoice.due_date:
         left.append(("Due Date :", _date(invoice.due_date)))
     if invoice.quotation:
@@ -56,7 +59,8 @@ def invoice_pdf(
         company,
         invoice,
         paper,
-        title="SALES TAX CASH MEMO" if is_taxed else "NON-TAX CASH MEMO",
+        # Buyers need a tax invoice to claim the tax, so that name stays on taxed ones.
+        title="SALES TAX INVOICE" if is_taxed else "NON-TAX CASH MEMO",
         left=left,
         rows=_rows(invoice),
         totals=_totals(invoice),
