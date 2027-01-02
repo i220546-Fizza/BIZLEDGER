@@ -13,6 +13,21 @@ Nothing is deployed yet. What differs from the original brief is in
 > Docker Compose opens BizLedger on this computer only (`127.0.0.1`). Putting it
 > on the internet needs HTTPS. Follow [docs/deployment.md](docs/deployment.md) for that.
 
+## Open it on Windows without commands
+
+Double-click **Open BizLedger** in this folder. It starts Docker Desktop if needed,
+starts BizLedger and opens it in the browser. The first time, it also puts a
+**BizLedger** icon on your desktop, and from then on that icon is all you need.
+
+To get a new version, double-click **Update BizLedger**. Your data is kept.
+
+To open only the link, http://127.0.0.1:5173, turn on **Settings, General, Start Docker
+Desktop when you sign in to your computer** in Docker Desktop. BizLedger then starts
+with the computer, a minute or two after you sign in, unless you stopped it with
+`docker compose down`. The link works only on this computer.
+
+A new computer first needs Docker Desktop and step 1 below.
+
 ## Run it on Windows (PowerShell)
 
 You need [Docker Desktop](https://www.docker.com/products/docker-desktop/), running.
@@ -234,6 +249,7 @@ backend/    FastAPI application, Alembic migrations, tests
 frontend/   React application
 docs/       Architecture, access control, milestones, and how each part works
 deploy/     Backup script, HTTPS proxy settings
+windows/    What "Open BizLedger" and "Update BizLedger" run
 storage/    Uploaded logos (not committed)
 backups/    Daily backups (not committed)
 ```

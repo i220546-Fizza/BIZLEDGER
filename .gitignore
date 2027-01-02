@@ -30,3 +30,6 @@ backups/*
 .DS_Store
 Thumbs.db
 *.log
+
+# The version that "Open BizLedger" last built on this computer
+.installed-version

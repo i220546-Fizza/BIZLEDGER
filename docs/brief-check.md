@@ -33,7 +33,8 @@ not listed here is built and was tested as described in [milestones](milestones.
 
 ## Not tested
 
-- Windows. All commands were tried with PowerShell on Linux only.
+- Docker Desktop on Windows. "Open BizLedger" and "Update BizLedger" were tried on Windows
+  with a stand-in for Docker, and the other commands with PowerShell on Linux only.
 - A real email provider. Email was tested with a test mail server.
 - A public HTTPS certificate, which needs your domain.
 - Safari and Firefox. The app was tested in Chrome.
