@@ -35,7 +35,7 @@ export function DocumentFilters({
   searchLabel = 'Search number, PO or customer',
   statuses,
   kinds,
-  kindLabel = 'Invoice type',
+  kindLabel = 'Cash memo type',
   allKinds = 'All types',
   onChange,
 }: {

@@ -4,7 +4,7 @@ from datetime import date
 from fastapi import APIRouter
 
 from app.api.deps import CanManageQuotations, CanViewQuotations
-from app.api.pdf import PDFResponse, pdf_response
+from app.api.pdf import Paper, PDFResponse, pdf_response
 from app.core.errors import AppError
 from app.core.permissions import Perm
 from app.db.session import SessionDep
@@ -168,7 +168,7 @@ def convert_quotation(
 ) -> InvoiceRead:
     """Turn an accepted quotation into an invoice draft, once. Returns the invoice."""
     if Perm.INVOICES_CREATE not in allowed.permissions:
-        raise AppError(403, "forbidden", "Your role does not allow creating invoices.")
+        raise AppError(403, "forbidden", "Your role does not allow creating cash memos.")
     caller = allowed.caller
     invoice = quotations.convert(
         session, allowed.company, quotation_id, data.version, caller.user, caller.ip
@@ -187,8 +187,8 @@ def read_quotation_history(
 
 @router.get("/{quotation_id}/pdf", response_class=PDFResponse)
 def read_quotation_pdf(
-    quotation_id: uuid.UUID, session: SessionDep, allowed: CanViewQuotations
+    quotation_id: uuid.UUID, session: SessionDep, allowed: CanViewQuotations, paper: Paper = "A4"
 ) -> PDFResponse:
     quotation = quotations.get(session, allowed.company, quotation_id)
-    content = build.quotation_pdf(session, allowed.company, quotation)
+    content = build.quotation_pdf(session, allowed.company, quotation, paper)
     return pdf_response(content, quotation.number or "draft-quotation")

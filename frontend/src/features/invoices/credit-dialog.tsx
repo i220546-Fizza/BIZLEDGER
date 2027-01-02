@@ -42,7 +42,7 @@ export function CreditDialog({
       open
       onClose={onClose}
       title="Issue a credit note"
-      description="Enter how much of each item to credit. The amounts follow from the invoice."
+      description="Enter how much of each item to credit. The amounts follow from the cash memo."
     >
       {act.error && <Notice tone="problem">{errorMessage(act.error)}</Notice>}
       <form
@@ -61,7 +61,7 @@ export function CreditDialog({
               key={item.id}
               label={item.description.split('\n')[0]}
               hint={
-                `${formatQuantity(item.quantity)} ${item.unit ?? ''} invoiced`.replace('  ', ' ') +
+                `${formatQuantity(item.quantity)} ${item.unit ?? ''} billed`.replace('  ', ' ') +
                 (credited ? `, ${formatQuantity(item.quantity_credited)} already credited` : '')
               }
               error={typed.trim() && !check.success ? check.error.issues[0].message : undefined}

@@ -79,7 +79,7 @@ def add_up(lines: Iterable[LineAmounts]) -> Totals:
         total=sum((line.gross_amount for line in lines), ZERO),
     )
     if totals.total > LIMIT:
-        raise AppError(422, "amount_too_large", "The invoice total is too large.")
+        raise AppError(422, "amount_too_large", "The cash memo total is too large.")
     return totals
 
 

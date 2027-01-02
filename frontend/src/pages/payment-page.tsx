@@ -74,14 +74,14 @@ function PaymentDetails({ company, paymentId }: { company: CompanySummary; payme
         {mayManage && (
           <>
             <Button variant="outline" disabled={editing} onClick={() => setEditing(true)}>
-              Change invoices
+              Change cash memos
             </Button>
             <VoidButton companyId={company.id} payment={payment} />
           </>
         )}
       </div>
       <Facts payment={payment} mayOpenCustomer={can(company, 'customers.view')} />
-      <PageSection title="Invoices this pays">
+      <PageSection title="Cash memos this pays">
         {editing ? (
           <ChangeAllocations
             companyId={company.id}
@@ -155,7 +155,7 @@ function Allocations({ payment }: { payment: Payment }) {
       )}
       {payment.is_void && (
         <li className="px-4 py-3 text-muted-foreground">
-          None. A voided payment settles no invoice.
+          None. A voided payment settles no cash memo.
         </li>
       )}
     </ul>
@@ -179,7 +179,7 @@ function VoidButton({ companyId, payment }: { companyId: string; payment: Paymen
       {asking && (
         <ConfirmDialog
           title="Void this payment?"
-          description="Use this for a payment recorded by mistake. It stays on record with its number, and its invoices are unpaid again. This cannot be undone."
+          description="Use this for a payment recorded by mistake. It stays on record with its number, and its cash memos are unpaid again. This cannot be undone."
           confirm="Void payment"
           asksReason
           error={change.error ? errorMessage(change.error) : undefined}

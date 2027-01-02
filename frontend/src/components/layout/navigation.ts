@@ -25,7 +25,7 @@ export const navigation: { heading?: string; items: NavigationItem[] }[] = [
   {
     heading: 'Sales',
     items: [
-      { label: 'Invoices', path: '/invoices', icon: ReceiptTextIcon },
+      { label: 'Cash memos', path: '/invoices', icon: ReceiptTextIcon },
       { label: 'Quotations', path: '/quotations', icon: FileTextIcon },
       { label: 'Payments', path: '/payments', icon: WalletIcon },
       { label: 'Emails', path: '/emails', icon: MailIcon },

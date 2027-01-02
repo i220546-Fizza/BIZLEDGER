@@ -14,7 +14,7 @@ exports, the containers and the web server, and checked all dependencies.
 | Harmful scripts in the page | React escapes all text, and a Content-Security-Policy allows only the app's own scripts |
 | Harmful uploads | Logos only, limited in size, decoded and saved again as PNG under a new name |
 | Formulas in exported CSV | Text that a spreadsheet would run is neutralised |
-| Changed records | Triggers in PostgreSQL protect approved invoices, payments and the activity log |
+| Changed records | Triggers in PostgreSQL protect approved cash memos, payments and the activity log |
 | Leaked secrets | Only in `.env`, which Git ignores. Mailbox passwords are encrypted in the database |
 | Too many requests | 20 a second for each address, with room for short bursts, besides the sign-in limits |
 

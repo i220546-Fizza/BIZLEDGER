@@ -1,21 +1,26 @@
 import { DownloadIcon, ExternalLinkIcon, PrinterIcon } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { NativeSelect } from '@/components/ui/input'
 import { apiBlob, errorMessage } from '@/lib/api'
 import { download } from '@/lib/files'
+import { PAPERS, usePaper, type Paper } from './use-paper'
 
 const KEEP_MS = 5 * 60_000
 
-/** View, print and download one PDF. */
+/** View, print and download one PDF, on A4 or A5. */
 export function DocumentButtons({ path, fileName }: { path: string; fileName: string }) {
+  const [paper, setPaper] = usePaper()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<unknown>(null)
+
+  const saveAs = paper === 'A4' ? fileName : `${fileName}-${paper}`
 
   async function withPdf(show: (url: string) => void) {
     setBusy(true)
     setError(null)
     try {
-      const url = URL.createObjectURL(await apiBlob(path))
+      const url = URL.createObjectURL(await apiBlob(`${path}?paper=${paper}`))
       setTimeout(() => URL.revokeObjectURL(url), KEEP_MS)
       show(url)
     } catch (cause) {
@@ -32,7 +37,7 @@ export function DocumentButtons({ path, fileName }: { path: string; fileName: st
     const tab = window.open('', '_blank')
     const ok = await withPdf((url) => {
       if (tab) tab.location.href = url
-      else download(url, fileName)
+      else download(url, saveAs)
     })
     if (!ok) tab?.close()
   }
@@ -40,6 +45,17 @@ export function DocumentButtons({ path, fileName }: { path: string; fileName: st
   return (
     <div>
       <div className="flex flex-wrap gap-2">
+        <NativeSelect
+          aria-label="Paper size"
+          className="h-8 w-auto"
+          value={paper}
+          disabled={busy}
+          onChange={(event) => setPaper(event.target.value as Paper)}
+        >
+          {PAPERS.map((size) => (
+            <option key={size}>{size}</option>
+          ))}
+        </NativeSelect>
         <Button variant="outline" size="sm" disabled={busy} onClick={view}>
           <ExternalLinkIcon />
           View PDF
@@ -52,7 +68,7 @@ export function DocumentButtons({ path, fileName }: { path: string; fileName: st
           variant="outline"
           size="sm"
           disabled={busy}
-          onClick={() => withPdf((url) => download(url, fileName))}
+          onClick={() => withPdf((url) => download(url, saveAs))}
         >
           <DownloadIcon />
           Download

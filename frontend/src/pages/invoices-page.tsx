@@ -14,7 +14,7 @@ import { errorMessage } from '@/lib/api'
 
 export function InvoicesPage() {
   return (
-    <CompanyRequired title="Invoices" permission="invoices.view">
+    <CompanyRequired title="Cash memos" permission="invoices.view">
       {(company) => <InvoiceList key={company.id} company={company} />}
     </CompanyRequired>
   )
@@ -28,12 +28,12 @@ function InvoiceList({ company }: { company: CompanySummary }) {
   return (
     <>
       <PageHeader
-        title="Invoices"
+        title="Cash memos"
         description={company.name}
         action={
           can(company, 'invoices.create') && (
             <Button asChild>
-              <Link to="/invoices/new">New invoice</Link>
+              <Link to="/invoices/new">New cash memo</Link>
             </Button>
           )
         }
@@ -45,12 +45,12 @@ function InvoiceList({ company }: { company: CompanySummary }) {
         onChange={setFilter}
       />
       {error && <Notice tone="problem">{errorMessage(error)}</Notice>}
-      {isPending && <Skeleton className="h-56" role="status" aria-label="Loading invoices" />}
+      {isPending && <Skeleton className="h-56" role="status" aria-label="Loading cash memos" />}
       {data && (
         <>
           <InvoiceTable
             invoices={data.items}
-            empty={isFiltered ? 'No invoices match' : 'No invoices yet'}
+            empty={isFiltered ? 'No cash memos match' : 'No cash memos yet'}
           />
           <Pagination page={page} total={data.total} onChange={setPage} />
         </>

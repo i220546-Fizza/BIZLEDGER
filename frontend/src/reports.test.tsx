@@ -12,12 +12,12 @@ const report = (fields: object = {}) => ({
   subject: EVERFINE.name,
   columns: [
     { label: 'Month', kind: 'month' },
-    { label: 'Invoices', kind: 'count' },
+    { label: 'Cash memos', kind: 'count' },
     { label: 'Sales', kind: 'money' },
   ],
   rows: [{ cells: ['2026-02-01', 2, '12345.60'], record: null }],
   totals: ['Total', 2, '12345.60'],
-  note: 'Without cancelled invoices.',
+  note: 'Without cancelled cash memos.',
   ...fields,
 })
 

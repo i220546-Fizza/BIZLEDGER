@@ -19,7 +19,7 @@ export function InvoiceTable({
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Invoice</TableHead>
+            <TableHead>Cash memo</TableHead>
             {showCustomer && <TableHead>Customer</TableHead>}
             <TableHead>Date</TableHead>
             <TableHead>Due</TableHead>

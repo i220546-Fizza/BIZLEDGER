@@ -45,10 +45,10 @@ const STEPS: Record<string, Step> = {
   },
   convert: {
     action: 'convert',
-    label: 'Convert to invoice',
-    title: 'Convert to an invoice?',
+    label: 'Convert to cash memo',
+    title: 'Convert to a cash memo?',
     description:
-      'A draft invoice opens with the same items and notes, dated today and linked to this quotation. You can check it before it is approved.',
+      'A draft cash memo opens with the same items and notes, dated today and linked to this quotation. You can check it before it is approved.',
   },
   delete: {
     action: 'delete',

@@ -82,7 +82,7 @@ def _issue(
 ) -> None:
     lines = {item.id: item for item in invoice.items}
     if not quantities.keys() <= lines.keys():
-        raise AppError(404, "not_found", "That line is not on this invoice.")
+        raise AppError(404, "not_found", "That line is not on this cash memo.")
     credited = invoices.credited_quantities(session, invoice)
     note = CreditNote(
         id=uuid.uuid4(),
@@ -108,7 +108,7 @@ def _issue(
         raise AppError(409, "nothing_to_credit", "There is no amount left to credit.")
     if note.total > invoice.balance:
         raise AppError(
-            409, "over_credit", "This credits more than the customer still owes on the invoice."
+            409, "over_credit", "This credits more than the customer still owes on the cash memo."
         )
     note.number = doc_settings.take_number(session, company.id, "credit_note")
     session.add(note)

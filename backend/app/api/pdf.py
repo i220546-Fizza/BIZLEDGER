@@ -1,4 +1,11 @@
-from fastapi import Response
+from typing import Annotated
+
+from fastapi import Query, Response
+
+from app.documents.layout import PaperSize
+
+# The sheet a document is laid out for: ?paper=A5
+Paper = Annotated[PaperSize, Query()]
 
 
 class PDFResponse(Response):

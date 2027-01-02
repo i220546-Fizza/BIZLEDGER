@@ -22,36 +22,36 @@ const STEPS: Record<string, Step> = {
   approve: {
     action: 'approve',
     label: 'Approve',
-    title: 'Approve this invoice?',
+    title: 'Approve this cash memo?',
     description:
-      'It gets its invoice number and can no longer be changed. Later corrections need a credit note.',
+      'It gets its cash memo number and can no longer be changed. Later corrections need a credit note.',
   },
   sendBack: {
     action: 'send-back',
     label: 'Send back to draft',
     title: 'Send back to draft',
-    description: 'The invoice can then be changed and submitted again.',
+    description: 'The cash memo can then be changed and submitted again.',
     asksReason: true,
   },
   markSent: {
     action: 'mark-sent',
     label: 'Mark as sent',
-    title: 'Mark this invoice as sent?',
+    title: 'Mark this cash memo as sent?',
     description:
-      'Use this after you have given the invoice to the customer yourself. An invoice emailed from BizLedger is marked automatically.',
+      'Use this after you have given the cash memo to the customer yourself. A cash memo emailed from BizLedger is marked automatically.',
   },
   correct: {
     action: 'correct',
-    label: 'Correct this invoice',
-    title: 'Correct this invoice',
+    label: 'Correct this cash memo',
+    title: 'Correct this cash memo',
     description:
-      'A credit note takes back all that is left of this invoice, and a new draft opens with the same content for you to correct.',
+      'A credit note takes back all that is left of this cash memo, and a new draft opens with the same content for you to correct.',
     asksReason: true,
   },
   cancel: {
     action: 'cancel',
-    label: 'Cancel invoice',
-    title: 'Cancel this invoice?',
+    label: 'Cancel cash memo',
+    title: 'Cancel this cash memo?',
     description: 'It stays on record with its number, marked as cancelled. This cannot be undone.',
     asksReason: true,
   },

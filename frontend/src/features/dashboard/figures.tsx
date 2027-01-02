@@ -17,7 +17,7 @@ export function Figures({ data }: { data: Dashboard }) {
       hint: 'Including sales tax',
     },
     {
-      label: 'Approved invoices',
+      label: 'Approved cash memos',
       value: String(data.invoices),
       parts: [
         ['Paid', data.paid],

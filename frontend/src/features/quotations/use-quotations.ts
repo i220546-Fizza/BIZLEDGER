@@ -17,7 +17,7 @@ export const STATUSES = {
   accepted: 'Accepted',
   rejected: 'Rejected',
   expired: 'Expired',
-  converted: 'Converted to invoice',
+  converted: 'Converted to cash memo',
 } as const
 export type QuotationStatus = keyof typeof STATUSES
 

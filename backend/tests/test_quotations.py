@@ -383,7 +383,7 @@ def test_pdf_shows_the_quotation(desk, office):
     office.request(
         "PUT",
         "settings/documents",
-        office.get("settings/documents") | {"invoice_note": "INVOICE-ONLY"},
+        office.get("settings/documents") | {"invoice_note": "CASH MEMO-ONLY"},
     )
     draft = desk.draft(terms="Half in advance", notes="Two colours")
     assert "DRAFT" in office.pdf_text(f"quotations/{draft['id']}")

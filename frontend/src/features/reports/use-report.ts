@@ -11,9 +11,9 @@ export const REPORTS = {
   'company-sales': 'Sales by company',
   tax: 'Sales tax',
   payments: 'Payments received',
-  'paid-invoices': 'Paid invoices',
-  'unpaid-invoices': 'Unpaid invoices',
-  'overdue-invoices': 'Overdue invoices',
+  'paid-invoices': 'Paid cash memos',
+  'unpaid-invoices': 'Unpaid cash memos',
+  'overdue-invoices': 'Overdue cash memos',
   receivables: 'Outstanding receivables',
   'quotation-conversion': 'Quotation conversion',
 } as const

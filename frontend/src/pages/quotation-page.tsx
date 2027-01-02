@@ -94,7 +94,7 @@ function QuotationDetails({
 
 function Messages({ company, quotation }: { company: CompanySummary; quotation: Quotation }) {
   const { invoice, reject_reason } = quotation
-  const invoiceName = invoice?.number ?? 'a draft invoice'
+  const invoiceName = invoice?.number ?? 'a draft cash memo'
   return (
     <>
       {quotation.status === 'expired' && (

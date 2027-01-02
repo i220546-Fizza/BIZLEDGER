@@ -75,7 +75,7 @@ export function DocumentDesign({
   return (
     <SettingsSection
       title="Document design and defaults"
-      description="The logo, address and tax numbers come from the company's details. Approved invoices and issued quotations keep the design they were made with."
+      description="The logo, address and tax numbers come from the company's details. Approved cash memos and issued quotations keep the design they were made with."
     >
       {save.error && <Notice tone="problem">{errorMessage(save.error)}</Notice>}
       {save.isSuccess && !isDirty && <Notice tone="success">Settings saved.</Notice>}
@@ -99,7 +99,7 @@ export function DocumentDesign({
             </label>
           </div>
           <Field
-            label="Note on every invoice"
+            label="Note on every cash memo"
             hint="For example, a line about income tax deduction."
             error={errors.invoice_note?.message}
             className="sm:col-span-2"

@@ -22,7 +22,7 @@ export function AllocationTable({
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Invoice</TableHead>
+            <TableHead>Cash memo</TableHead>
             <TableHead className="text-right">Left to pay</TableHead>
             <TableHead className="w-44">Use from this payment</TableHead>
           </TableRow>
@@ -59,7 +59,7 @@ export function AllocationTable({
           {targets.length === 0 && (
             <TableRow>
               <TableCell colSpan={3} className="py-8 text-center text-muted-foreground">
-                No unpaid invoices. The payment stays on the customer's account.
+                No unpaid cash memos. The payment stays on the customer's account.
               </TableCell>
             </TableRow>
           )}
@@ -67,7 +67,7 @@ export function AllocationTable({
       </Table>
       <dl className="flex flex-wrap justify-end gap-x-8 gap-y-1 border-t px-4 py-3 text-sm tabular-nums">
         <div className="flex gap-2">
-          <dt className="text-muted-foreground">Applied to invoices</dt>
+          <dt className="text-muted-foreground">Applied to cash memos</dt>
           <dd>{formatMoney(result.applied)}</dd>
         </div>
         <div className={cn('flex gap-2 font-medium', isOver && 'text-destructive')}>

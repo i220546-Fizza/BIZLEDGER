@@ -55,7 +55,7 @@ export function InvoiceForm({
     <FormProvider {...form}>
       <form onSubmit={submit} noValidate className="max-w-5xl space-y-6">
         <section className="grid gap-4 rounded-lg border p-5 sm:grid-cols-2 lg:grid-cols-3">
-          <Field label="Invoice type">
+          <Field label="Cash memo type">
             <NativeSelect {...register('kind')}>
               {Object.entries(KINDS).map(([value, label]) => (
                 <option key={value} value={value}>
@@ -69,7 +69,7 @@ export function InvoiceForm({
             name={invoice?.customer_name}
             className="lg:col-span-2"
           />
-          <Field label="Invoice date" error={errors.issue_date?.message}>
+          <Field label="Cash memo date" error={errors.issue_date?.message}>
             <Input
               type="date"
               {...register('issue_date', {
@@ -101,7 +101,7 @@ export function InvoiceForm({
             </Field>
             <Field
               label="Notes (optional)"
-              hint="Printed on the invoice."
+              hint="Printed on the cash memo."
               error={errors.notes?.message}
             >
               <Textarea {...register('notes')} />

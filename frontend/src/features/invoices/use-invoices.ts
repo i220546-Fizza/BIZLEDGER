@@ -10,7 +10,7 @@ import {
 import { listQuery } from '@/features/records/use-list-params'
 import { api, apiVoid } from '@/lib/api'
 
-export const KINDS = { sales_tax: 'Sales tax invoice', non_tax: 'Non-tax invoice' } as const
+export const KINDS = { sales_tax: 'Sales tax cash memo', non_tax: 'Non-tax cash memo' } as const
 export const STATUSES = {
   draft: 'Draft',
   pending_approval: 'Pending approval',

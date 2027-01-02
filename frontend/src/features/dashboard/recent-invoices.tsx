@@ -11,14 +11,14 @@ const linkClass = 'font-medium text-primary underline-offset-2 hover:underline'
 export function RecentInvoices({ invoices }: { invoices: Dashboard['recent_invoices'] }) {
   const { selected, select } = useCompanySelection()
   return (
-    <Panel title="Recent invoices">
+    <Panel title="Recent cash memos">
       {invoices.length === 0 ? (
-        <EmptyState>No invoices yet</EmptyState>
+        <EmptyState>No cash memos yet</EmptyState>
       ) : (
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Invoice</TableHead>
+              <TableHead>Cash memo</TableHead>
               <TableHead>Customer</TableHead>
               <TableHead>Status</TableHead>
               <TableHead className="text-right">Total</TableHead>

@@ -18,7 +18,7 @@ export const invoiceSchema = documentSchema
   })
   .refine(({ issue_date, due_date }) => !due_date || due_date >= issue_date, {
     path: ['due_date'],
-    message: 'The due date cannot be before the invoice date.',
+    message: 'The due date cannot be before the cash memo date.',
   })
 
 export type InvoiceValues = z.input<typeof invoiceSchema>
