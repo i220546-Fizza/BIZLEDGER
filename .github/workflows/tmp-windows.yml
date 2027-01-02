@@ -1,0 +1,53 @@
+name: windows launcher check (temporary)
+on: push
+jobs:
+  launcher:
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 3}
+      - shell: powershell
+        run: |
+          $ErrorActionPreference='Continue'
+          $t='C:\t'; md $t\bin | Out-Null
+          @'
+          @echo off
+          echo docker %*>>C:\t\log
+          if "%1"=="version" (if exist C:\t\engine (echo 28& exit /b 0) else (echo no pipe 1>&2& exit /b 1))
+          if "%1"=="desktop" (echo.>C:\t\engine& exit /b 0)
+          if "%1"=="compose" (echo progress 1>&2& echo.>C:\t\up& exit /b 0)
+          '@ | Set-Content $t\bin\docker.cmd -Encoding ascii
+          @'
+          import http.server,os
+          class H(http.server.BaseHTTPRequestHandler):
+            def do_GET(s):
+              ok=os.path.exists(r'C:\t\up'); s.send_response(200 if ok else 503); s.send_header('Content-Type','application/json'); s.end_headers(); s.wfile.write(b'{"status":"ok"}' if ok else b'{"status":"error"}')
+          http.server.ThreadingHTTPServer(('127.0.0.1',5173),H).serve_forever()
+          '@ | Set-Content $t\h.py -Encoding ascii
+          Start-Process python $t\h.py -WindowStyle Hidden
+          Copy-Item . 'C:\t\my app' -Recurse
+          cd 'C:\t\my app'
+          Copy-Item .env.example .env
+          $env:PATH="$t\bin;$env:PATH"
+          function Check($n,$ok){ if($ok){"PASS $n"}else{"FAIL $n"; $script:bad=1} }
+          $out = cmd /c '"C:\t\my app\Open BizLedger.cmd"' 2>&1 | Out-String; $out
+          $log = Get-Content $t\log -Raw; $log
+          Check 'builds on first start' ($log -match 'compose up --build -d --wait')
+          Check 'starts docker' ($log -match 'desktop start')
+          Check 'opens' ($out -match 'Opening http://127.0.0.1:5173')
+          $lnk = Join-Path ([Environment]::GetFolderPath('Desktop')) 'BizLedger.lnk'
+          Check 'icon' (Test-Path $lnk)
+          $s=(New-Object -ComObject WScript.Shell).CreateShortcut($lnk); "$($s.TargetPath) | $($s.IconLocation)"
+          Remove-Item $t\log, $t\up
+          Start-Process $lnk; Start-Sleep 15
+          $log = Get-Content $t\log -Raw; $log
+          Check 'icon starts it without a build' (($log -match 'compose up -d --wait') -and ($log -notmatch '--build'))
+          Remove-Item $t\log
+          $out = cmd /c '"C:\t\my app\Open BizLedger.cmd"' 2>&1 | Out-String
+          Check 'already running opens at once' (($out -match 'Opening') -and -not (Test-Path $t\log))
+          git checkout -q -b main2; git branch -q -u origin/$env:GITHUB_REF_NAME
+          git reset -q --hard HEAD~1
+          cmd /c "`"C:\t\my app\Update BizLedger.cmd`"" 2>&1 | Out-String
+          Check 'update pulls' ((git rev-parse HEAD) -eq $env:GITHUB_SHA)
+          exit [int]$script:bad
